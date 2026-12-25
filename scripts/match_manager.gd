@@ -45,7 +45,11 @@ func _finish_match() -> void:
         result = "RED TEAM WINS"
     if status_label != null:
         status_label.text = result + "  |  " + str(team_scores[0]) + " - " + str(team_scores[1])
-    get_tree().paused = true
+    if score_label != null:
+        score_label.text = "MATCH COMPLETE"
+    for bot in get_tree().get_nodes_in_group("combatants"):
+        if bot != null and bot.has_method("set_physics_process"):
+            bot.set_physics_process(false)
 
 func _build_match_hud() -> void:
     var layer := CanvasLayer.new()
@@ -80,3 +84,9 @@ func _refresh_hud() -> void:
 func _return_to_menu() -> void:
     get_tree().paused = false
     get_tree().change_scene_to_file("res://scenes/character_select.tscn")
+
+func finish_gun_game() -> void:
+    if match_over:
+        return
+    team_scores[0] = maxi(team_scores[0], MatchState.target_kills)
+    _finish_match()
