@@ -82,7 +82,7 @@ func _physics_process(delta: float) -> void:
     )
     var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
     var speed := sprint_speed if Input.is_action_pressed("sprint") or _is_held("sprint") else walk_speed
-    if direction:
+    if direction.length() > 0.001:
         velocity.x = direction.x * speed
         velocity.z = direction.z * speed
         visual_root.rotation.y = atan2(-direction.x, -direction.z)
