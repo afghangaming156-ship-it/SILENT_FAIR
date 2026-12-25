@@ -9,6 +9,8 @@ var yaw := 0.0
 var pitch := 0.0
 var held_actions: Dictionary = {}
 var camera_pivot: Node3D
+var camera_node: Camera3D
+var first_person := false
 var visual_root: Node3D
 var touch_look_index := -1
 var previous_touch := Vector2.ZERO
@@ -53,10 +55,11 @@ func _build_player() -> void:
     camera_pivot = Node3D.new()
     camera_pivot.position = Vector3(0, 1.55, 0)
     add_child(camera_pivot)
-    var camera := Camera3D.new()
-    camera.position = Vector3(0, 0.05, 0)
-    camera.current = true
-    camera_pivot.add_child(camera)
+    camera_node = Camera3D.new()
+    camera_node.position = Vector3(0, 0.35, 4.2)
+    camera_node.rotation.x = deg_to_rad(-8)
+    camera_node.current = true
+    camera_pivot.add_child(camera_node)
 
 func _add_visual_capsule(at: Vector3, radius: float, height: float, color: Color) -> void:
     var mesh_node := MeshInstance3D.new()
@@ -127,6 +130,14 @@ func _build_mobile_controls() -> void:
     _make_hold_button(layer, "▶", "move_right", 0.12, 0.82, 0.23, 0.94)
     _make_hold_button(layer, "RUN", "sprint", 0.20, 0.70, 0.32, 0.82)
     _make_hold_button(layer, "JUMP", "jump", 0.84, 0.78, 0.98, 0.94)
+    var camera_button := Button.new()
+    camera_button.text = "CAM"
+    camera_button.anchor_left = 0.84
+    camera_button.anchor_top = 0.64
+    camera_button.anchor_right = 0.98
+    camera_button.anchor_bottom = 0.75
+    camera_button.pressed.connect(_toggle_camera)
+    layer.add_child(camera_button)
 
 func _make_hold_button(parent: CanvasLayer, label_text: String, action_name: String, left: float, top: float, right: float, bottom: float) -> void:
     var button := Button.new()
@@ -143,6 +154,13 @@ func _make_hold_button(parent: CanvasLayer, label_text: String, action_name: Str
     button.button_down.connect(_set_held.bind(action_name, true))
     button.button_up.connect(_set_held.bind(action_name, false))
     parent.add_child(button)
+
+func _toggle_camera() -> void:
+    first_person = not first_person
+    camera_node.position.z = 0.05 if first_person else 4.2
+    camera_node.position.y = 0.05 if first_person else 0.35
+    camera_node.rotation.x = 0.0 if first_person else deg_to_rad(-8)
+    visual_root.visible = not first_person
 
 func _set_held(action_name: String, pressed: bool) -> void:
     held_actions[action_name] = pressed
