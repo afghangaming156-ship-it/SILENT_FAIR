@@ -22,9 +22,10 @@ The current Godot project and its Android debug-export workflow remain on `main`
 ## Progression rules
 - Remove all missions and mission-related UI/rewards.
 - Remove Coins, FC, currency balances, purchases, and currency-related UI/rewards.
-- Player level is earned through kills only.
-- The user supplied these initial examples: Level 1 = 2 kills; Level 2 = 4 kills; Level 3 = 5 kills. Confirm whether these are cumulative total-kill thresholds or kills needed within each level, and confirm the thresholds after Level 3 before implementing the full progression curve.
-- Do not retain old FC unlock logic or XP-based progression.
+- Player level is earned through kills only; thresholds below are cumulative lifetime kills, not kills-per-level.
+- Level thresholds: Level 1 = 2 total kills; Level 2 = 4; Level 3 = 5; Level 4 = 8; Level 5 = 12; Level 6 = 17; Level 7 = 23; Level 8 = 30; Level 9 = 38; Level 10 = 47.
+- Sara unlocks when the player reaches Level 5 (12 total kills); Pathan unlocks at Level 10 (47 total kills).
+- Do not retain old FC unlock logic or XP-based progression. Save the player's kill total and derive the level from this threshold table.
 
 ## Animation
 Use the original rigged character models with animation controllers. Target animations: idle, walk, run, jump, crouch, prone, aim, fire, reload, hit reaction, death, and weapon switching. Do not fake character motion with capsule placeholders. Verify that animations are compatible with each character's rig before claiming completion.
@@ -63,7 +64,7 @@ These source archives must be available and imported before claiming the origina
 - Only original supplied character models are used; no capsule/primitive character substitutes.
 - Lobby buttons and character selection work.
 - Khan is free; Sara unlocks at Level 5; Pathan unlocks at Level 10.
-- Levels progress from kills only; the complete kill threshold curve is confirmed before implementation.
+- Levels use the confirmed cumulative kill thresholds (2, 4, 5, 8, 12, 17, 23, 30, 38, 47).
 - No missions, Coins, or FC remain in UI, logic, saves, or rewards.
 - Character animations transition correctly and do not break the rig.
 - Match scene loads from the lobby.
