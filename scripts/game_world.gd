@@ -4,8 +4,8 @@ func _ready() -> void:
     _build_environment()
     _build_arena()
     _spawn_player()
-    _spawn_bots()
     _spawn_match_manager()
+    _spawn_bots()
     _build_hud()
 
 func _build_environment() -> void:
@@ -105,7 +105,7 @@ func _spawn_bots() -> void:
         push_error("Bot controller script could not be loaded.")
         return
     for i in range(3):
-        _create_bot(bot_script, 0, Vector3(-5.0 + i * 5.0, 0.2, 18.0), "Ally_%d" % i)
+        _create_bot(bot_script, 0, Vector3(-9.0 + i * 6.0, 0.2, 18.0), "Ally_%d" % i)
     for i in range(4):
         _create_bot(bot_script, 1, Vector3(-9.0 + i * 6.0, 0.2, -18.0), "Enemy_%d" % i)
 
