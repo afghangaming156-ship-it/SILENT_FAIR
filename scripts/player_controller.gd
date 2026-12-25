@@ -29,12 +29,15 @@ var anim_time := 0.0
 var recoil := 0.0
 var reload_time := 0.0
 var shot_cooldown := 0.0
+var animation_player: AnimationPlayer
+var was_airborne := false
 var touch_look_index := -1
 var previous_touch := Vector2.ZERO
 
 func _ready() -> void:
     _setup_input()
     _build_player()
+    _build_animation_player()
     _build_mobile_controls()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -94,6 +97,72 @@ func _build_player() -> void:
     camera_node.rotation.x = deg_to_rad(-8)
     camera_node.current = true
     camera_pivot.add_child(camera_node)
+
+func _build_animation_player() -> void:
+    animation_player = AnimationPlayer.new()
+    animation_player.name = "CharacterAnimations"
+    add_child(animation_player)
+    var library := AnimationLibrary.new()
+    library.add_animation("idle", _make_animation("idle", 1.2, true, [
+        ["LeftArmPivot", [Vector3(-0.04, 0, 0), Vector3(0.04, 0, 0), Vector3(-0.04, 0, 0)]],
+        ["RightArmPivot", [Vector3(0.04, 0, 0), Vector3(-0.04, 0, 0), Vector3(0.04, 0, 0)]],
+        ["LeftLegPivot", [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]],
+        ["RightLegPivot", [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]]
+    ]))
+    library.add_animation("walk", _make_animation("walk", 0.8, true, [
+        ["LeftArmPivot", [Vector3(-0.55, 0, 0), Vector3(0.55, 0, 0), Vector3(-0.55, 0, 0)]],
+        ["RightArmPivot", [Vector3(0.55, 0, 0), Vector3(-0.55, 0, 0), Vector3(0.55, 0, 0)]],
+        ["LeftLegPivot", [Vector3(0.55, 0, 0), Vector3(-0.55, 0, 0), Vector3(0.55, 0, 0)]],
+        ["RightLegPivot", [Vector3(-0.55, 0, 0), Vector3(0.55, 0, 0), Vector3(-0.55, 0, 0)]]
+    ]))
+    library.add_animation("run", _make_animation("run", 0.52, true, [
+        ["LeftArmPivot", [Vector3(-0.95, 0, 0), Vector3(0.95, 0, 0), Vector3(-0.95, 0, 0)]],
+        ["RightArmPivot", [Vector3(0.95, 0, 0), Vector3(-0.95, 0, 0), Vector3(0.95, 0, 0)]],
+        ["LeftLegPivot", [Vector3(0.9, 0, 0), Vector3(-0.9, 0, 0), Vector3(0.9, 0, 0)]],
+        ["RightLegPivot", [Vector3(-0.9, 0, 0), Vector3(0.9, 0, 0), Vector3(-0.9, 0, 0)]]
+    ]))
+    library.add_animation("crouch", _make_animation("crouch", 0.9, true, [
+        ["LeftArmPivot", [Vector3(-0.35, 0, 0), Vector3(-0.15, 0, 0), Vector3(-0.35, 0, 0)]],
+        ["RightArmPivot", [Vector3(-0.35, 0, 0), Vector3(-0.15, 0, 0), Vector3(-0.35, 0, 0)]],
+        ["LeftLegPivot", [Vector3(-0.7, 0, 0), Vector3(-0.55, 0, 0), Vector3(-0.7, 0, 0)]],
+        ["RightLegPivot", [Vector3(-0.7, 0, 0), Vector3(-0.55, 0, 0), Vector3(-0.7, 0, 0)]]
+    ]))
+    library.add_animation("prone", _make_animation("prone", 1.0, true, [
+        ["LeftArmPivot", [Vector3(-1.15, 0, 0), Vector3(-1.1, 0, 0), Vector3(-1.15, 0, 0)]],
+        ["RightArmPivot", [Vector3(-1.15, 0, 0), Vector3(-1.1, 0, 0), Vector3(-1.15, 0, 0)]],
+        ["LeftLegPivot", [Vector3(0.25, 0, 0), Vector3(0.3, 0, 0), Vector3(0.25, 0, 0)]],
+        ["RightLegPivot", [Vector3(0.25, 0, 0), Vector3(0.3, 0, 0), Vector3(0.25, 0, 0)]]
+    ]))
+    library.add_animation("jump", _make_animation("jump", 0.45, false, [
+        ["LeftArmPivot", [Vector3(-1.1, 0, 0), Vector3(-1.35, 0, 0)]],
+        ["RightArmPivot", [Vector3(-1.1, 0, 0), Vector3(-1.35, 0, 0)]],
+        ["LeftLegPivot", [Vector3(0.35, 0, 0), Vector3(-0.15, 0, 0)]],
+        ["RightLegPivot", [Vector3(-0.15, 0, 0), Vector3(0.35, 0, 0)]]
+    ]))
+    library.add_animation("shoot", _make_animation("shoot", 0.18, false, [
+        ["LeftArmPivot", [Vector3(-0.95, 0, 0), Vector3(-1.0, 0, 0)]],
+        ["RightArmPivot", [Vector3(-1.05, 0, 0), Vector3(-1.2, 0, 0)]]
+    ]))
+    library.add_animation("reload", _make_animation("reload", 1.5, false, [
+        ["LeftArmPivot", [Vector3(-0.85, 0, 0), Vector3(-0.45, 0.25, 0), Vector3(-0.85, 0, 0)]],
+        ["RightArmPivot", [Vector3(-1.0, 0, 0), Vector3(-0.75, 0, 0), Vector3(-1.0, 0, 0)]]
+    ]))
+    animation_player.add_animation_library("", library)
+    animation_player.play("idle")
+
+func _make_animation(anim_name: String, duration: float, looping: bool, limb_tracks: Array) -> Animation:
+    var anim := Animation.new()
+    anim.resource_name = anim_name
+    anim.length = duration
+    anim.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
+    for limb_data in limb_tracks:
+        var track := anim.add_track(Animation.TYPE_VALUE)
+        anim.track_set_path(track, NodePath("AnimatedCharacter/" + str(limb_data[0]) + ":rotation"))
+        var values: Array = limb_data[1]
+        for i in range(values.size()):
+            var key_time := duration * float(i) / float(maxi(1, values.size() - 1))
+            anim.track_insert_key(track, key_time, values[i])
+    return anim
 
 func _make_limb(parent: Node3D, limb_name: String, pivot_at: Vector3, mesh_offset: Vector3, radius: float, height: float, color: Color) -> Node3D:
     var pivot := Node3D.new()
@@ -186,6 +255,7 @@ func _physics_process(delta: float) -> void:
 
     var moving := input_vector.length() > 0.1 and is_on_floor()
     _animate_character(delta, moving, sprinting)
+    _update_animation_state(moving, sprinting)
 
     if Input.is_action_pressed("shoot") or _is_held("shoot"):
         _shoot()
@@ -209,16 +279,31 @@ func _animate_character(delta: float, moving: bool, sprinting: bool) -> void:
     visual_root.position.y = lerpf(visual_root.position.y, target_height, delta * 9.0)
     visual_root.rotation.x = lerpf(visual_root.rotation.x, torso_tilt, delta * 8.0)
 
-    var aiming := shooting or reloading
-    left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, -0.95 if aiming else (0.0 if prone else swing), delta * 10.0)
-    right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, -1.05 - recoil if aiming else (0.0 if prone else -swing), delta * 12.0)
-    left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, -0.45 if crouching else (0.15 if prone else -swing), delta * 9.0)
-    right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, -0.45 if crouching else (0.15 if prone else swing), delta * 9.0)
+    # Limb motion is driven by AnimationPlayer clips (idle/walk/run/jump/crouch/prone/shoot/reload).
     if reloading:
         weapon_pivot.rotation.x = sin((1.5 - reload_time) * 4.0) * 0.28
     else:
         weapon_pivot.rotation.x = lerpf(weapon_pivot.rotation.x, -recoil, delta * 14.0)
     shooting = false
+
+func _update_animation_state(moving: bool, sprinting: bool) -> void:
+    if animation_player == null or reloading:
+        return
+    var next_animation := "idle"
+    if not is_on_floor():
+        next_animation = "jump"
+    elif prone:
+        next_animation = "prone"
+    elif crouching:
+        next_animation = "crouch"
+    elif moving and sprinting:
+        next_animation = "run"
+    elif moving:
+        next_animation = "walk"
+    elif shooting:
+        next_animation = "shoot"
+    if animation_player.current_animation != next_animation:
+        animation_player.play(next_animation, 0.12)
 
 func _shoot() -> void:
     if shot_cooldown > 0.0 or reloading:
@@ -226,12 +311,16 @@ func _shoot() -> void:
     shooting = true
     recoil = 0.18
     shot_cooldown = 0.22
+    if animation_player != null and not reloading:
+        animation_player.play("shoot", 0.03)
 
 func _start_reload() -> void:
     if reloading:
         return
     reloading = true
     reload_time = 1.5
+    if animation_player != null:
+        animation_player.play("reload", 0.08)
 
 func _is_held(action_name: String) -> bool:
     return bool(held_actions.get(action_name, false))
