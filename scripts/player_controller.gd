@@ -33,6 +33,20 @@ var magazine_size := 30
 var ammo_in_magazine := 30
 var reserve_ammo := 120
 var ammo_label: Label
+var weapon_label: Label
+var current_weapon_index := 1
+var weapon_definitions := [
+    {"name":"UZI","damage":18,"mag":25,"reserve":150,"rate":0.09,"reload":1.4,"range":55.0,"kind":"smg"},
+    {"name":"AK-47","damage":28,"mag":30,"reserve":120,"rate":0.15,"reload":2.1,"range":85.0,"kind":"rifle"},
+    {"name":"M416","damage":24,"mag":30,"reserve":150,"rate":0.10,"reload":1.9,"range":95.0,"kind":"rifle"},
+    {"name":"SCAR-L","damage":25,"mag":30,"reserve":120,"rate":0.12,"reload":2.0,"range":95.0,"kind":"rifle"},
+    {"name":"M24","damage":75,"mag":5,"reserve":40,"rate":0.9,"reload":2.6,"range":180.0,"kind":"sniper"},
+    {"name":"SKS","damage":42,"mag":10,"reserve":60,"rate":0.38,"reload":2.3,"range":150.0,"kind":"sniper"},
+    {"name":"Sniper","damage":90,"mag":5,"reserve":35,"rate":1.0,"reload":2.8,"range":200.0,"kind":"sniper"},
+    {"name":"SMG","damage":20,"mag":35,"reserve":140,"rate":0.085,"reload":1.6,"range":60.0,"kind":"smg"},
+    {"name":"Shotgun","damage":12,"mag":6,"reserve":48,"rate":0.65,"reload":2.4,"range":24.0,"kind":"shotgun"},
+    {"name":"Pistol","damage":32,"mag":15,"reserve":90,"rate":0.25,"reload":1.5,"range":45.0,"kind":"pistol"}
+]
 var animation_player: AnimationPlayer
 var was_airborne := false
 var touch_look_index := -1
@@ -41,6 +55,7 @@ var previous_touch := Vector2.ZERO
 func _ready() -> void:
     _setup_input()
     _build_player()
+    _apply_weapon_definition()
     _build_animation_player()
     _build_mobile_controls()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -56,6 +71,8 @@ func _setup_input() -> void:
     _add_key_action("crouch", KEY_C)
     _add_key_action("prone", KEY_Z)
     _add_key_action("reload", KEY_R)
+    _add_key_action("next_weapon", KEY_E)
+    _add_key_action("previous_weapon", KEY_Q)
 
 func _add_key_action(action_name: String, key_code: int) -> void:
     if not InputMap.has_action(action_name):
@@ -228,6 +245,11 @@ func _physics_process(delta: float) -> void:
             reserve_ammo -= loaded
             _update_ammo_label()
 
+    if Input.is_action_just_pressed("next_weapon"):
+        _change_weapon(1)
+    elif Input.is_action_just_pressed("previous_weapon"):
+        _change_weapon(-1)
+
     if Input.is_action_just_pressed("crouch"):
         crouching = not crouching
         if crouching:
@@ -315,33 +337,73 @@ func _update_animation_state(moving: bool, sprinting: bool) -> void:
         animation_player.play(next_animation, 0.12)
 
 func _shoot() -> void:
+    var weapon: Dictionary = weapon_definitions[current_weapon_index]
     if shot_cooldown > 0.0 or reloading or ammo_in_magazine <= 0:
         return
     shooting = true
     recoil = 0.18
-    shot_cooldown = 0.22
+    shot_cooldown = float(weapon["rate"])
     ammo_in_magazine -= 1
     _update_ammo_label()
     if camera_node != null:
         var ray_from := camera_node.global_position
-        var ray_to := ray_from + (-camera_node.global_transform.basis.z * 100.0)
+        var ray_to := ray_from + (-camera_node.global_transform.basis.z * float(weapon["range"]))
         var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to)
         query.exclude = [get_rid()]
         var hit := get_world_3d().direct_space_state.intersect_ray(query)
         if not hit.is_empty():
             var target = hit.get("collider")
             if target != null and target.has_method("take_damage"):
-                target.take_damage(25)
+                target.take_damage(int(weapon["damage"]))
     if animation_player != null:
         animation_player.play("shoot", 0.03)
 
 func _start_reload() -> void:
+    var weapon: Dictionary = weapon_definitions[current_weapon_index]
     if reloading or ammo_in_magazine >= magazine_size or reserve_ammo <= 0:
         return
     reloading = true
-    reload_time = 1.5
+    reload_time = float(weapon["reload"])
     if animation_player != null:
         animation_player.play("reload", 0.08)
+
+func _change_weapon(direction: int) -> void:
+    current_weapon_index = posmod(current_weapon_index + direction, weapon_definitions.size())
+    _apply_weapon_definition()
+    _update_weapon_hud()
+
+func _apply_weapon_definition() -> void:
+    if weapon_pivot == null:
+        return
+    var weapon: Dictionary = weapon_definitions[current_weapon_index]
+    magazine_size = int(weapon["mag"])
+    ammo_in_magazine = magazine_size
+    reserve_ammo = int(weapon["reserve"])
+    for child in weapon_pivot.get_children():
+        child.queue_free()
+    var kind := str(weapon["kind"])
+    var body_length := 0.58
+    if kind == "pistol":
+        body_length = 0.34
+    elif kind == "shotgun":
+        body_length = 0.78
+    elif kind == "sniper":
+        body_length = 0.88
+    _add_box(weapon_pivot, "WeaponBody", Vector3(0.10, 0.10, body_length), Color(0.11, 0.13, 0.11))
+    _add_box(weapon_pivot, "WeaponBarrel", Vector3(0.045, 0.045, 0.42 if kind != "pistol" else 0.22), Color(0.035, 0.04, 0.035), Vector3(0, 0.01, -body_length * 0.72))
+    _add_box(weapon_pivot, "WeaponStock", Vector3(0.08, 0.12, 0.22), Color(0.20, 0.16, 0.11), Vector3(0, -0.015, body_length * 0.65))
+    if kind != "pistol":
+        _add_box(weapon_pivot, "WeaponMagazine", Vector3(0.075, 0.19, 0.12), Color(0.07, 0.08, 0.07), Vector3(0, -0.13, 0.02))
+    if kind == "sniper":
+        _add_box(weapon_pivot, "Scope", Vector3(0.07, 0.08, 0.30), Color(0.025, 0.03, 0.025), Vector3(0, 0.10, -0.04))
+    if kind == "shotgun":
+        _add_box(weapon_pivot, "SecondBarrel", Vector3(0.045, 0.045, 0.42), Color(0.045, 0.05, 0.045), Vector3(0.07, 0.01, -body_length * 0.72))
+    _update_ammo_label()
+
+func _update_weapon_hud() -> void:
+    if weapon_label != null:
+        var weapon: Dictionary = weapon_definitions[current_weapon_index]
+        weapon_label.text = "WEAPON  %s" % str(weapon["name"])
 
 func _update_ammo_label() -> void:
     if ammo_label != null:
@@ -378,6 +440,11 @@ func _build_mobile_controls() -> void:
     add_child(layer)
     ammo_label = Label.new()
     ammo_label.text = "AMMO  30 / 120"
+    weapon_label = Label.new()
+    weapon_label.position = Vector2(18, 66)
+    weapon_label.add_theme_font_size_override("font_size", 18)
+    layer.add_child(weapon_label)
+    _update_weapon_hud()
     ammo_label.position = Vector2(18, 42)
     ammo_label.add_theme_font_size_override("font_size", 18)
     layer.add_child(ammo_label)
@@ -398,6 +465,22 @@ func _build_mobile_controls() -> void:
     reload_button.anchor_bottom = 0.67
     reload_button.pressed.connect(_start_reload)
     layer.add_child(reload_button)
+    var next_button := Button.new()
+    next_button.text = "NEXT GUN"
+    next_button.anchor_left = 0.48
+    next_button.anchor_top = 0.88
+    next_button.anchor_right = 0.64
+    next_button.anchor_bottom = 0.98
+    next_button.pressed.connect(_change_weapon.bind(1))
+    layer.add_child(next_button)
+    var previous_button := Button.new()
+    previous_button.text = "PREV GUN"
+    previous_button.anchor_left = 0.48
+    previous_button.anchor_top = 0.76
+    previous_button.anchor_right = 0.64
+    previous_button.anchor_bottom = 0.86
+    previous_button.pressed.connect(_change_weapon.bind(-1))
+    layer.add_child(previous_button)
     var camera_button := Button.new()
     camera_button.text = "CAM"
     camera_button.anchor_left = 0.84
