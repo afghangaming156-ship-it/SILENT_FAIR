@@ -34,6 +34,12 @@ var ammo_in_magazine := 30
 var reserve_ammo := 120
 var ammo_label: Label
 var weapon_label: Label
+var shot_audio: AudioStreamPlayer
+var reload_audio: AudioStreamPlayer
+var muzzle_flash: MeshInstance3D
+var muzzle_light: OmniLight3D
+var muzzle_flash_time := 0.0
+var weapon_ammo_state: Dictionary = {}
 var current_weapon_index := 1
 var weapon_definitions := [
     {"name":"UZI","damage":18,"mag":25,"reserve":150,"rate":0.09,"reload":1.4,"range":55.0,"kind":"smg"},
@@ -55,6 +61,7 @@ var previous_touch := Vector2.ZERO
 func _ready() -> void:
     _setup_input()
     _build_player()
+    _setup_weapon_audio()
     _apply_weapon_definition()
     _build_animation_player()
     _build_mobile_controls()
@@ -235,6 +242,11 @@ func _physics_process(delta: float) -> void:
     shot_cooldown = maxf(0.0, shot_cooldown - delta)
     recoil = move_toward(recoil, 0.0, delta * 5.0)
     hit_flash = maxf(0.0, hit_flash - delta)
+    if muzzle_flash_time > 0.0:
+        muzzle_flash_time -= delta
+        if muzzle_flash_time <= 0.0:
+            muzzle_flash.visible = false
+            muzzle_light.visible = false
     if reloading:
         reload_time -= delta
         if reload_time <= 0.0:
@@ -243,6 +255,7 @@ func _physics_process(delta: float) -> void:
             var loaded := mini(needed, reserve_ammo)
             ammo_in_magazine += loaded
             reserve_ammo -= loaded
+            _save_current_ammo()
             _update_ammo_label()
 
     if Input.is_action_just_pressed("next_weapon"):
@@ -344,6 +357,9 @@ func _shoot() -> void:
     recoil = 0.18
     shot_cooldown = float(weapon["rate"])
     ammo_in_magazine -= 1
+    _save_current_ammo()
+    _play_shot_sound(str(weapon["kind"]))
+    _show_muzzle_flash(str(weapon["kind"]))
     _update_ammo_label()
     if camera_node != null:
         var ray_from := camera_node.global_position
@@ -364,10 +380,16 @@ func _start_reload() -> void:
         return
     reloading = true
     reload_time = float(weapon["reload"])
+    if reload_audio != null:
+        reload_audio.play()
     if animation_player != null:
         animation_player.play("reload", 0.08)
 
 func _change_weapon(direction: int) -> void:
+    if reloading:
+        reloading = false
+        reload_time = 0.0
+    _save_current_ammo()
     current_weapon_index = posmod(current_weapon_index + direction, weapon_definitions.size())
     _apply_weapon_definition()
     _update_weapon_hud()
@@ -377,8 +399,14 @@ func _apply_weapon_definition() -> void:
         return
     var weapon: Dictionary = weapon_definitions[current_weapon_index]
     magazine_size = int(weapon["mag"])
-    ammo_in_magazine = magazine_size
-    reserve_ammo = int(weapon["reserve"])
+    if weapon_ammo_state.has(current_weapon_index):
+        var saved: Dictionary = weapon_ammo_state[current_weapon_index]
+        ammo_in_magazine = int(saved["mag"])
+        reserve_ammo = int(saved["reserve"])
+    else:
+        ammo_in_magazine = magazine_size
+        reserve_ammo = int(weapon["reserve"])
+        _save_current_ammo()
     for child in weapon_pivot.get_children():
         child.queue_free()
     var kind := str(weapon["kind"])
@@ -398,7 +426,117 @@ func _apply_weapon_definition() -> void:
         _add_box(weapon_pivot, "Scope", Vector3(0.07, 0.08, 0.30), Color(0.025, 0.03, 0.025), Vector3(0, 0.10, -0.04))
     if kind == "shotgun":
         _add_box(weapon_pivot, "SecondBarrel", Vector3(0.045, 0.045, 0.42), Color(0.045, 0.05, 0.045), Vector3(0.07, 0.01, -body_length * 0.72))
+    _build_muzzle_effect(kind)
     _update_ammo_label()
+
+
+func _save_current_ammo() -> void:
+    weapon_ammo_state[current_weapon_index] = {"mag": ammo_in_magazine, "reserve": reserve_ammo}
+
+func _setup_weapon_audio() -> void:
+    shot_audio = AudioStreamPlayer.new()
+    shot_audio.name = "WeaponShotAudio"
+    shot_audio.volume_db = -7.0
+    add_child(shot_audio)
+    reload_audio = AudioStreamPlayer.new()
+    reload_audio.name = "WeaponReloadAudio"
+    reload_audio.volume_db = -11.0
+    reload_audio.stream = _make_effect_stream("reload")
+    add_child(reload_audio)
+
+func _make_effect_stream(kind: String) -> AudioStreamWAV:
+    var sample_rate := 22050
+    var duration := 0.16 if kind != "reload" else 0.24
+    var base_frequency := 95.0
+    var noise_level := 0.72
+    if kind == "sniper":
+        base_frequency = 58.0
+        duration = 0.28
+    elif kind == "shotgun":
+        base_frequency = 72.0
+        noise_level = 0.95
+    elif kind == "smg":
+        base_frequency = 145.0
+    elif kind == "pistol":
+        base_frequency = 125.0
+    elif kind == "reload":
+        base_frequency = 520.0
+        noise_level = 0.16
+    var count := int(sample_rate * duration)
+    var samples := PackedByteArray()
+    samples.resize(count * 2)
+    for i in range(count):
+        var t := float(i) / float(sample_rate)
+        var envelope := exp(-t * (13.0 if kind == "sniper" else 22.0))
+        var noise := sin(float(i) * 12.9898) * sin(float(i) * 78.233)
+        var tone := sin(TAU * base_frequency * t)
+        var value := (noise * noise_level + tone * (1.0 - noise_level)) * envelope
+        if kind == "reload":
+            value *= 0.35
+        samples.encode_s16(i * 2, int(clampf(value, -1.0, 1.0) * 19000.0))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = sample_rate
+    stream.stereo = false
+    stream.data = samples
+    return stream
+
+func _play_shot_sound(kind: String) -> void:
+    if shot_audio == null:
+        return
+    shot_audio.stream = _make_effect_stream(kind)
+    shot_audio.play()
+
+func _build_muzzle_effect(kind: String) -> void:
+    if muzzle_flash != null:
+        muzzle_flash.queue_free()
+    if muzzle_light != null:
+        muzzle_light.queue_free()
+    var flash_color := Color(1.0, 0.72, 0.24)
+    var flash_scale := Vector3(0.12, 0.12, 0.30)
+    if kind == "sniper":
+        flash_color = Color(1.0, 0.86, 0.48)
+        flash_scale = Vector3(0.19, 0.19, 0.42)
+    elif kind == "shotgun":
+        flash_color = Color(1.0, 0.48, 0.12)
+        flash_scale = Vector3(0.24, 0.20, 0.36)
+    elif kind == "pistol":
+        flash_scale = Vector3(0.09, 0.09, 0.20)
+    elif kind == "smg":
+        flash_color = Color(1.0, 0.82, 0.38)
+        flash_scale = Vector3(0.10, 0.10, 0.24)
+    muzzle_flash = MeshInstance3D.new()
+    muzzle_flash.name = "MuzzleFlash"
+    var flash_mesh := SphereMesh.new()
+    flash_mesh.radius = 0.5
+    flash_mesh.height = 1.0
+    muzzle_flash.mesh = flash_mesh
+    muzzle_flash.scale = flash_scale
+    muzzle_flash.position = Vector3(0, 0.01, -0.78)
+    var flash_material := StandardMaterial3D.new()
+    flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    flash_material.albedo_color = flash_color
+    flash_material.emission_enabled = true
+    flash_material.emission = flash_color
+    flash_material.emission_energy_multiplier = 3.0
+    muzzle_flash.material_override = flash_material
+    muzzle_flash.visible = false
+    weapon_pivot.add_child(muzzle_flash)
+    muzzle_light = OmniLight3D.new()
+    muzzle_light.name = "MuzzleFlashLight"
+    muzzle_light.light_color = flash_color
+    muzzle_light.light_energy = 2.8
+    muzzle_light.omni_range = 3.5
+    muzzle_light.position = muzzle_flash.position
+    muzzle_light.visible = false
+    weapon_pivot.add_child(muzzle_light)
+
+func _show_muzzle_flash(kind: String) -> void:
+    if muzzle_flash == null or muzzle_light == null:
+        return
+    muzzle_flash.visible = true
+    muzzle_light.visible = true
+    muzzle_flash_time = 0.055 if kind in ["smg", "pistol"] else 0.085
 
 func _update_weapon_hud() -> void:
     if weapon_label != null:
