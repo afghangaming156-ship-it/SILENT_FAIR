@@ -1,31 +1,23 @@
 # SILENT FIRE
 
-SILENT FIRE is a 3D team-based shooter project targeting Android.
+SILENT FIRE is a Godot 4 3D shooter prototype targeting Android.
 
-## Current milestone
-Initial Godot 4 project foundation:
-- Main 3D scene and basic test arena.
-- Character roster data for Khan, Sara, and Pathan.
-- Project structure prepared for gameplay systems.
+## Implemented prototype systems
+- Character selection for Khan, Sara, and Pathan with outfit previews.
+- Mode selection: WAR HOME, GUNS GAME, and ROOM.
+- Bot difficulty selection: NOOB, PRO, and HARD.
+- 4v4-style local match simulation: player plus three friendly bots against four enemy bots.
+- Basic bot targeting, movement, hitscan firing, team damage, scoring, and respawning.
+- Match score HUD, 20-kill win condition for WAR HOME, five-minute ROOM timer, and pistol-finish progression for GUNS GAME.
+- Player movement, jump, crouch, prone, FPS/TPS camera toggle, weapon switching, reload, ammo, health HUD, and two throwable grenades.
+- Ten configured weapons: UZI, AK-47, M416, SCAR-L, M24, SKS, Sniper, SMG, Shotgun, and Pistol.
+- Procedural placeholder weapon meshes, muzzle flash, and generated placeholder sound effects.
+- Daylight dirt arena with dark military-green containers, gray concrete perimeter walls, and a central roofless four-way room.
 
-## Character roster
-| Character | Unlock | Health | Outfit notes |
-|---|---|---:|---|
-| Khan | Free / first character | 70% | Black Dervishi outfit |
-| Sara | Level 15 | 80% | Black, red, and pink outfits; female, short white hair |
-| Pathan | 1000 FC | 100% | Five Afghan-style outfits and three Dervishi outfits |
+## Important limitations
+This is still an early prototype. The bots are simple scripted opponents, not advanced squad AI. Character and weapon visuals are procedural placeholders, not final rigged/imported assets. The match currently runs locally against bots; Wi-Fi/Hotspot multiplayer, host migration, online account services, final UI polish, production audio, and Android APK export are not implemented.
 
-Character appearance references supplied by the project owner are the visual target. The first prototype may use placeholder geometry until final character models are added.
-
-## Core game direction
-- Android 3D shooter, FPS/TPS camera direction.
-- Offline LAN / Wi-Fi hotspot multiplayer planned.
-- TDM and Guns Game modes planned.
-- Daytime, compact symmetrical dirt arena.
-- Dark military-green containers, gray concrete walls, dirt-colored ground.
-
-## Weapon roster
-UZI, AK-47, M416, SCAR-L, M24, SKS, Sniper, SMG, Shotgun, Pistol.
+The repository code has not been run or parser-checked in Godot as part of these commits. Treat the current build as unverified source code, not a tested APK.
 
 ## Open in Godot
-Open this repository folder in Godot 4.x and run the main scene.
+Open this repository folder in Godot 4.x. Select the project and run the main scene.
