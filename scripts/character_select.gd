@@ -163,7 +163,7 @@ func _build_interface() -> void:
 
     var play_button := Button.new()
     play_button.text = "PLAY"
-    play_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/game.tscn"))
+    play_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/mode_select.tscn"))
     layout.add_child(play_button)
 
 func _select_character(index: int) -> void:
