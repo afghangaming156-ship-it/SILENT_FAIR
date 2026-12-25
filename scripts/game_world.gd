@@ -25,28 +25,90 @@ func _build_environment() -> void:
     add_child(sun)
 
 func _build_arena() -> void:
-    _add_static_box("Ground", Vector3(0, -0.25, 0), Vector3(34, 0.5, 50), Color(0.42, 0.34, 0.24))
-    var wall_color := Color(0.38, 0.40, 0.40)
-    _add_static_box("NorthWall", Vector3(0, 1.5, -25), Vector3(34, 3, 0.8), wall_color)
-    _add_static_box("SouthWall", Vector3(0, 1.5, 25), Vector3(34, 3, 0.8), wall_color)
-    _add_static_box("WestWall", Vector3(-17, 1.5, 0), Vector3(0.8, 3, 50), wall_color)
-    _add_static_box("EastWall", Vector3(17, 1.5, 0), Vector3(0.8, 3, 50), wall_color)
+    # Compact, symmetrical TDM arena. Keep the middle room roofless with
+    # four completely open passages and keep both spawn lanes readable.
+    _add_static_box("Ground", Vector3(0, -0.25, 0), Vector3(36, 0.5, 52), Color(0.43, 0.35, 0.25))
 
-    # Open central four-way room: four wall sections, no roof and no doors.
-    var room_wall := Color(0.38, 0.40, 0.40)
-    _add_static_box("CenterNorthWest", Vector3(-4.0, 1.25, -5.0), Vector3(2.0, 2.5, 0.45), room_wall)
-    _add_static_box("CenterNorthEast", Vector3(4.0, 1.25, -5.0), Vector3(2.0, 2.5, 0.45), room_wall)
-    _add_static_box("CenterSouthWest", Vector3(-4.0, 1.25, 5.0), Vector3(2.0, 2.5, 0.45), room_wall)
-    _add_static_box("CenterSouthEast", Vector3(4.0, 1.25, 5.0), Vector3(2.0, 2.5, 0.45), room_wall)
-    _add_static_box("CenterWestNorth", Vector3(-5.0, 1.25, -4.0), Vector3(0.45, 2.5, 2.0), room_wall)
-    _add_static_box("CenterWestSouth", Vector3(-5.0, 1.25, 4.0), Vector3(0.45, 2.5, 2.0), room_wall)
-    _add_static_box("CenterEastNorth", Vector3(5.0, 1.25, -4.0), Vector3(0.45, 2.5, 2.0), room_wall)
-    _add_static_box("CenterEastSouth", Vector3(5.0, 1.25, 4.0), Vector3(0.45, 2.5, 2.0), room_wall)
-    var container_color := Color(0.16, 0.22, 0.12)
-    _add_static_box("GreenContainerA", Vector3(-7, 1.2, -8), Vector3(5, 2.4, 2.2), container_color)
-    _add_static_box("GreenContainerB", Vector3(7, 1.2, 8), Vector3(5, 2.4, 2.2), container_color)
-    _add_static_box("GreenContainerLongA", Vector3(7, 1.2, -8), Vector3(2.2, 2.4, 7), container_color)
-    _add_static_box("GreenContainerLongB", Vector3(-7, 1.2, 8), Vector3(2.2, 2.4, 7), container_color)
+    var wall_color := Color(0.39, 0.41, 0.42)
+    var wall_top := Color(0.48, 0.50, 0.51)
+    _add_static_box("NorthWall", Vector3(0, 1.6, -26), Vector3(36, 3.2, 0.8), wall_color)
+    _add_static_box("SouthWall", Vector3(0, 1.6, 26), Vector3(36, 3.2, 0.8), wall_color)
+    _add_static_box("WestWall", Vector3(-18, 1.6, 0), Vector3(0.8, 3.2, 52), wall_color)
+    _add_static_box("EastWall", Vector3(18, 1.6, 0), Vector3(0.8, 3.2, 52), wall_color)
+    # Simple concrete coping along the inside of the perimeter.
+    _add_static_box("NorthWallCap", Vector3(0, 3.25, -25.55), Vector3(36, 0.18, 0.18), wall_top)
+    _add_static_box("SouthWallCap", Vector3(0, 3.25, 25.55), Vector3(36, 0.18, 0.18), wall_top)
+    _add_static_box("WestWallCap", Vector3(-17.55, 3.25, 0), Vector3(0.18, 0.18, 52), wall_top)
+    _add_static_box("EastWallCap", Vector3(17.55, 3.25, 0), Vector3(0.18, 0.18, 52), wall_top)
+
+    # Central roofless four-way room. Four wall sections on each side leave
+    # wide north, south, east and west passages; there are no doors.
+    var room_wall := Color(0.39, 0.41, 0.42)
+    _add_static_box("CenterNorthWest", Vector3(-4.0, 1.35, -5.0), Vector3(2.0, 2.7, 0.5), room_wall)
+    _add_static_box("CenterNorthEast", Vector3(4.0, 1.35, -5.0), Vector3(2.0, 2.7, 0.5), room_wall)
+    _add_static_box("CenterSouthWest", Vector3(-4.0, 1.35, 5.0), Vector3(2.0, 2.7, 0.5), room_wall)
+    _add_static_box("CenterSouthEast", Vector3(4.0, 1.35, 5.0), Vector3(2.0, 2.7, 0.5), room_wall)
+    _add_static_box("CenterWestNorth", Vector3(-5.0, 1.35, -4.0), Vector3(0.5, 2.7, 2.0), room_wall)
+    _add_static_box("CenterWestSouth", Vector3(-5.0, 1.35, 4.0), Vector3(0.5, 2.7, 2.0), room_wall)
+    _add_static_box("CenterEastNorth", Vector3(5.0, 1.35, -4.0), Vector3(0.5, 2.7, 2.0), room_wall)
+    _add_static_box("CenterEastSouth", Vector3(5.0, 1.35, 4.0), Vector3(0.5, 2.7, 2.0), room_wall)
+
+    # Two olive military containers on each half: one short and one long.
+    var container_color := Color(0.15, 0.21, 0.12)
+    _add_container("NorthShortContainer", Vector3(-7.5, 1.25, -10.0), Vector3(5.5, 2.5, 2.4), container_color)
+    _add_container("NorthLongContainer", Vector3(7.5, 1.25, -10.0), Vector3(2.4, 2.5, 7.5), container_color)
+    _add_container("SouthShortContainer", Vector3(7.5, 1.25, 10.0), Vector3(5.5, 2.5, 2.4), container_color)
+    _add_container("SouthLongContainer", Vector3(-7.5, 1.25, 10.0), Vector3(2.4, 2.5, 7.5), container_color)
+
+    # Keep team start zones open and visually distinct without adding cover.
+    _add_static_box("NorthSpawnPad", Vector3(0, 0.015, -21.0), Vector3(9.0, 0.03, 2.2), Color(0.35, 0.32, 0.25))
+    _add_static_box("SouthSpawnPad", Vector3(0, 0.015, 21.0), Vector3(9.0, 0.03, 2.2), Color(0.35, 0.32, 0.25))
+
+func _add_container(object_name: String, at: Vector3, dimensions: Vector3, color: Color) -> void:
+    var body := StaticBody3D.new()
+    body.name = object_name
+    body.position = at
+    var mesh_node := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    mesh_node.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.metallic = 0.28
+    material.roughness = 0.72
+    mesh_node.material_override = material
+    body.add_child(mesh_node)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = dimensions
+    collision.shape = shape
+    body.add_child(collision)
+
+    # Raised narrow ribs give the container a recognizable corrugated-metal look.
+    var rib_material := StandardMaterial3D.new()
+    rib_material.albedo_color = Color(0.21, 0.27, 0.17)
+    rib_material.metallic = 0.32
+    rib_material.roughness = 0.68
+    var rib_count := 8
+    if dimensions.x >= dimensions.z:
+        for i in range(rib_count):
+            var rib := MeshInstance3D.new()
+            var rib_mesh := BoxMesh.new()
+            rib_mesh.size = Vector3(0.10, dimensions.y * 0.94, dimensions.z + 0.035)
+            rib.mesh = rib_mesh
+            rib.position = Vector3(-dimensions.x * 0.43 + float(i) * dimensions.x * 0.86 / float(rib_count - 1), 0, 0)
+            rib.material_override = rib_material
+            body.add_child(rib)
+    else:
+        for i in range(rib_count):
+            var rib := MeshInstance3D.new()
+            var rib_mesh := BoxMesh.new()
+            rib_mesh.size = Vector3(dimensions.x + 0.035, dimensions.y * 0.94, 0.10)
+            rib.mesh = rib_mesh
+            rib.position = Vector3(0, 0, -dimensions.z * 0.43 + float(i) * dimensions.z * 0.86 / float(rib_count - 1))
+            rib.material_override = rib_material
+            body.add_child(rib)
+    add_child(body)
 
 func _add_static_box(object_name: String, at: Vector3, dimensions: Vector3, color: Color) -> void:
     var body := StaticBody3D.new()
