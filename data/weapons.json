@@ -1,0 +1,104 @@
+{
+  "weapons": [
+    {
+      "name": "UZI",
+      "damage": 18,
+      "magazine": 25,
+      "reserve": 150,
+      "fire_interval": 0.09,
+      "reload_seconds": 1.4,
+      "range": 55,
+      "type": "SMG"
+    },
+    {
+      "name": "AK-47",
+      "damage": 28,
+      "magazine": 30,
+      "reserve": 120,
+      "fire_interval": 0.15,
+      "reload_seconds": 2.1,
+      "range": 85,
+      "type": "Rifle"
+    },
+    {
+      "name": "M416",
+      "damage": 24,
+      "magazine": 30,
+      "reserve": 150,
+      "fire_interval": 0.1,
+      "reload_seconds": 1.9,
+      "range": 95,
+      "type": "Rifle"
+    },
+    {
+      "name": "SCAR-L",
+      "damage": 25,
+      "magazine": 30,
+      "reserve": 120,
+      "fire_interval": 0.12,
+      "reload_seconds": 2,
+      "range": 95,
+      "type": "Rifle"
+    },
+    {
+      "name": "M24",
+      "damage": 75,
+      "magazine": 5,
+      "reserve": 40,
+      "fire_interval": 0.9,
+      "reload_seconds": 2.6,
+      "range": 180,
+      "type": "Sniper"
+    },
+    {
+      "name": "SKS",
+      "damage": 42,
+      "magazine": 10,
+      "reserve": 60,
+      "fire_interval": 0.38,
+      "reload_seconds": 2.3,
+      "range": 150,
+      "type": "Marksman"
+    },
+    {
+      "name": "Sniper",
+      "damage": 90,
+      "magazine": 5,
+      "reserve": 35,
+      "fire_interval": 1,
+      "reload_seconds": 2.8,
+      "range": 200,
+      "type": "Sniper"
+    },
+    {
+      "name": "SMG",
+      "damage": 20,
+      "magazine": 35,
+      "reserve": 140,
+      "fire_interval": 0.085,
+      "reload_seconds": 1.6,
+      "range": 60,
+      "type": "SMG"
+    },
+    {
+      "name": "Shotgun",
+      "damage": 12,
+      "magazine": 6,
+      "reserve": 48,
+      "fire_interval": 0.65,
+      "reload_seconds": 2.4,
+      "range": 24,
+      "type": "Shotgun"
+    },
+    {
+      "name": "Pistol",
+      "damage": 32,
+      "magazine": 15,
+      "reserve": 90,
+      "fire_interval": 0.25,
+      "reload_seconds": 1.5,
+      "range": 45,
+      "type": "Pistol"
+    }
+  ]
+}
