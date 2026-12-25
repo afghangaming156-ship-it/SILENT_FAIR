@@ -3,6 +3,7 @@ extends Node3D
 func _ready() -> void:
     _build_environment()
     _build_arena()
+    _spawn_training_targets()
     _spawn_player()
     _build_hud()
 
@@ -54,6 +55,36 @@ func _add_static_box(object_name: String, at: Vector3, dimensions: Vector3, colo
     collision.shape = shape
     body.add_child(collision)
     add_child(body)
+
+func _spawn_training_targets() -> void:
+    var target_script = load("res://scripts/training_target.gd")
+    if target_script == null:
+        push_error("Training target script could not be loaded.")
+        return
+    for i in range(3):
+        var target := StaticBody3D.new()
+        target.set_script(target_script)
+        target.name = "TrainingTarget_%d" % i
+        target.position = Vector3((i - 1) * 5.0, 1.0, -10.0)
+        var mesh_node := MeshInstance3D.new()
+        mesh_node.name = "TargetMesh"
+        var mesh := CylinderMesh.new()
+        mesh.top_radius = 0.62
+        mesh.bottom_radius = 0.62
+        mesh.height = 1.8
+        mesh_node.mesh = mesh
+        var material := StandardMaterial3D.new()
+        material.albedo_color = Color(0.78, 0.16, 0.12)
+        material.roughness = 0.7
+        mesh_node.material_override = material
+        target.add_child(mesh_node)
+        var collision := CollisionShape3D.new()
+        var shape := CylinderShape3D.new()
+        shape.radius = 0.62
+        shape.height = 1.8
+        collision.shape = shape
+        target.add_child(collision)
+        add_child(target)
 
 func _spawn_player() -> void:
     var player_script = load("res://scripts/player_controller.gd")
