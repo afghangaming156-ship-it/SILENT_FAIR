@@ -17,9 +17,9 @@ SILENT FIRE is a Godot 4 3D shooter prototype targeting Android.
 - Daylight dirt arena with dark military-green containers, gray concrete perimeter walls, and a central roofless four-way room.
 
 ## Important limitations
-This is still an early prototype. The bots are simple scripted opponents, not advanced squad AI. Character and weapon visuals are procedural placeholders, not final rigged/imported assets. The match currently runs locally against bots; Wi-Fi/Hotspot multiplayer, host migration, online account services, final UI polish, production audio, and Android APK export are not implemented.
+This is still an early prototype. The bots are simple scripted opponents, not advanced squad AI. Character and weapon visuals are procedural placeholders, not final rigged/imported assets. The match currently runs locally against bots; Wi-Fi/Hotspot multiplayer, host migration, online account services, final UI polish, production audio, and Wi-Fi/Hotspot multiplayer are not implemented. An automated Android debug APK build is configured in GitHub Actions; a successful workflow run publishes the APK as a downloadable artifact.
 
-The repository code has not been run or parser-checked in Godot as part of these commits. Treat the current build as unverified source code, not a tested APK.
+The Godot headless import and startup check has passed in GitHub Actions. This does not replace real-device gameplay testing. The Android APK workflow is configured separately; check its latest run and artifact before treating an APK as available.
 
 ## Open in Godot
 Open this repository folder in Godot 4.x. Select the project and run the main scene.
