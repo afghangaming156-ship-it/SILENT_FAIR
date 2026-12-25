@@ -9,6 +9,7 @@ var preview_root: Node3D
 var info_label: Label
 var outfit_label: Label
 var unlock_label: Label
+var profile_label: Label
 var left_arm: MeshInstance3D
 var right_arm: MeshInstance3D
 var left_leg: MeshInstance3D
@@ -120,6 +121,9 @@ func _build_interface() -> void:
     info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     layout.add_child(info_label)
 
+    profile_label = Label.new()
+    profile_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(profile_label)
     unlock_label = Label.new()
     unlock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     layout.add_child(unlock_label)
@@ -169,8 +173,16 @@ func _build_interface() -> void:
 func _select_character(index: int) -> void:
     if index < 0 or index >= characters.size():
         return
+    var character_id := str(characters[index].get("id", "khan"))
+    if not MatchState.is_character_unlocked(character_id):
+        if character_id == "pathan" and MatchState.unlock_pathan():
+            pass
+        else:
+            unlock_label.text = "LOCKED: " + str(characters[index].get("unlock", "unknown")).to_upper() + "  |  FC: " + str(MatchState.fc)
+            return
     selected_index = index
-    MatchState.selected_character = str(characters[index].get("id", "khan"))
+    MatchState.selected_character = character_id
+    MatchState.save_profile()
     outfit_index = 0
     _refresh_preview()
 
@@ -200,7 +212,8 @@ func _refresh_preview() -> void:
     var char_id := str(character.get("id", "khan"))
 
     info_label.text = "%s  |  HEALTH: %s%%" % [character.get("name", "Unknown"), character.get("health_percent", 100)]
-    unlock_label.text = "UNLOCK: %s" % character.get("unlock", "unknown").to_upper()
+    unlock_label.text = "UNLOCKED" if MatchState.is_character_unlocked(char_id) else "LOCKED: " + str(character.get("unlock", "unknown")).to_upper()
+    profile_label.text = "LEVEL %d  |  XP %d  |  FC %d" % [MatchState.player_level, MatchState.player_xp, MatchState.fc]
     outfit_label.text = "OUTFIT: %s" % outfit_name.to_upper()
 
     var clothes_color := DARK
