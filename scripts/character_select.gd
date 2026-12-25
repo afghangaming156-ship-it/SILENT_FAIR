@@ -170,6 +170,7 @@ func _select_character(index: int) -> void:
     if index < 0 or index >= characters.size():
         return
     selected_index = index
+    MatchState.selected_character = str(characters[index].get("id", "khan"))
     outfit_index = 0
     _refresh_preview()
 
