@@ -3,8 +3,9 @@ extends Node3D
 func _ready() -> void:
     _build_environment()
     _build_arena()
-    _spawn_training_targets()
     _spawn_player()
+    _spawn_bots()
+    _spawn_match_manager()
     _build_hud()
 
 func _build_environment() -> void:
@@ -96,6 +97,36 @@ func _spawn_player() -> void:
     player.name = "Player"
     player.position = Vector3(0, 0.1, 17)
     add_child(player)
+
+
+func _spawn_bots() -> void:
+    var bot_script = load("res://scripts/bot_controller.gd")
+    if bot_script == null:
+        push_error("Bot controller script could not be loaded.")
+        return
+    for i in range(3):
+        _create_bot(bot_script, 0, Vector3(-5.0 + i * 5.0, 0.2, 18.0), "Ally_%d" % i)
+    for i in range(4):
+        _create_bot(bot_script, 1, Vector3(-9.0 + i * 6.0, 0.2, -18.0), "Enemy_%d" % i)
+
+func _create_bot(bot_script: Script, bot_team: int, spawn_at: Vector3, bot_name: String) -> void:
+    var bot := CharacterBody3D.new()
+    bot.set_script(bot_script)
+    bot.name = bot_name
+    bot.team = bot_team
+    bot.bot_name = bot_name
+    bot.position = spawn_at
+    add_child(bot)
+
+func _spawn_match_manager() -> void:
+    var manager_script = load("res://scripts/match_manager.gd")
+    if manager_script == null:
+        push_error("Match manager script could not be loaded.")
+        return
+    var manager := Node.new()
+    manager.name = "MatchManager"
+    manager.set_script(manager_script)
+    add_child(manager)
 
 func _build_hud() -> void:
     var layer := CanvasLayer.new()
