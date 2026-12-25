@@ -1,0 +1,12 @@
+; Engine configuration file.
+; SILENT FIRE - initial Godot 4 project
+
+config_version=5
+
+[application]
+config/name="SILENT FIRE"
+run/main_scene="res://scenes/main.tscn"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
