@@ -3,6 +3,8 @@ extends CharacterBody3D
 @export var team := 0
 @export var max_health := 100.0
 var health := 100.0
+var grenade_count := 2
+var health_label: Label
 var death_timer := 0.0
 var spawn_position := Vector3.ZERO
 @export var walk_speed := 5.0
@@ -72,6 +74,8 @@ func _ready() -> void:
     _setup_input()
     _build_player()
     _setup_weapon_audio()
+    if MatchState.selected_mode == "GUNS GAME":
+        current_weapon_index = 0
     _apply_weapon_definition()
     _build_animation_player()
     _build_mobile_controls()
@@ -90,6 +94,7 @@ func _setup_input() -> void:
     _add_key_action("reload", KEY_R)
     _add_key_action("next_weapon", KEY_E)
     _add_key_action("previous_weapon", KEY_Q)
+    _add_key_action("throw_grenade", KEY_G)
 
 func _add_key_action(action_name: String, key_code: int) -> void:
     if not InputMap.has_action(action_name):
@@ -273,6 +278,8 @@ func _physics_process(delta: float) -> void:
             _save_current_ammo()
             _update_ammo_label()
 
+    if Input.is_action_just_pressed("throw_grenade"):
+        _throw_grenade()
     if Input.is_action_just_pressed("next_weapon"):
         _change_weapon(1)
     elif Input.is_action_just_pressed("previous_weapon"):
@@ -407,7 +414,7 @@ func take_damage(amount: int, attacker_team: int = 1) -> void:
     health = maxf(0.0, health - float(amount))
     if health <= 0.0:
         death_timer = 3.0
-        visible = false
+        visual_root.visible = false
         var manager := get_tree().get_first_node_in_group("match_manager")
         if manager != null:
             manager.register_kill(attacker_team, self)
@@ -416,7 +423,26 @@ func _respawn_player() -> void:
     health = max_health
     global_position = spawn_position
     velocity = Vector3.ZERO
-    visible = true
+    visual_root.visible = true
+    if health_label != null:
+        health_label.text = "HP  %d  |  GRENADES %d" % [int(health), grenade_count]
+
+func _throw_grenade() -> void:
+    if grenade_count <= 0:
+        return
+    var grenade_script = load("res://scripts/grenade.gd")
+    if grenade_script == null:
+        return
+    var grenade := RigidBody3D.new()
+    grenade.set_script(grenade_script)
+    grenade.team = team
+    var forward := -camera_node.global_transform.basis.z
+    grenade.global_position = camera_node.global_position + forward * 0.8
+    get_tree().current_scene.add_child(grenade)
+    grenade.apply_central_impulse(forward * 8.0 + Vector3.UP * 3.0)
+    grenade_count -= 1
+    if health_label != null:
+        health_label.text = "HP  %d  |  GRENADES %d" % [int(health), grenade_count]
 
 func advance_gun_game() -> void:
     if MatchState.selected_mode != "GUNS GAME":
@@ -651,6 +677,11 @@ func _build_mobile_controls() -> void:
     var layer := CanvasLayer.new()
     layer.name = "MobileControls"
     add_child(layer)
+    health_label = Label.new()
+    health_label.text = "HP  100  |  GRENADES 2"
+    health_label.position = Vector2(18, 90)
+    health_label.add_theme_font_size_override("font_size", 18)
+    layer.add_child(health_label)
     ammo_label = Label.new()
     ammo_label.text = "AMMO  30 / 120"
     weapon_label = Label.new()
@@ -694,6 +725,14 @@ func _build_mobile_controls() -> void:
     previous_button.anchor_bottom = 0.86
     previous_button.pressed.connect(_change_weapon.bind(-1))
     layer.add_child(previous_button)
+    var grenade_button := Button.new()
+    grenade_button.text = "GRENADE"
+    grenade_button.anchor_left = 0.48
+    grenade_button.anchor_top = 0.64
+    grenade_button.anchor_right = 0.64
+    grenade_button.anchor_bottom = 0.74
+    grenade_button.pressed.connect(_throw_grenade)
+    layer.add_child(grenade_button)
     var camera_button := Button.new()
     camera_button.text = "CAM"
     camera_button.anchor_left = 0.84
