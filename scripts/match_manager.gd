@@ -26,6 +26,8 @@ func register_kill(scoring_team: int, victim: Node) -> void:
     if scoring_team < 0 or scoring_team > 1:
         return
     team_scores[scoring_team] += 1
+    if scoring_team == 0:
+        MatchState.award_kill_reward()
     if MatchState.selected_mode == "GUNS GAME" and scoring_team == 0:
         var player := get_tree().get_first_node_in_group("player")
         if player != null and player.has_method("advance_gun_game"):
