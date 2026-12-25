@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 
@@ -8,6 +8,9 @@ background_color = Color(0.42, 0.58, 0.72, 1)
 ambient_light_source = 3
 ambient_light_color = Color(0.7, 0.72, 0.75, 1)
 ambient_light_energy = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+size = Vector3(32, 0.5, 48)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -24,4 +27,4 @@ light_energy = 1.1
 position = Vector3(0, -0.25, 0)
 
 [node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
-mesh = BoxMesh.new()
+mesh = SubResource("BoxMesh_ground")
