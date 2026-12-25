@@ -326,7 +326,7 @@ func _shoot() -> void:
         var ray_from := camera_node.global_position
         var ray_to := ray_from + (-camera_node.global_transform.basis.z * 100.0)
         var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to)
-        query.exclude = [self]
+        query.exclude = [get_rid()]
         var hit := get_world_3d().direct_space_state.intersect_ray(query)
         if not hit.is_empty():
             var target = hit.get("collider")
