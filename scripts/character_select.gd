@@ -161,6 +161,11 @@ func _build_interface() -> void:
     jump_button.pressed.connect(_jump)
     action_row.add_child(jump_button)
 
+    var play_button := Button.new()
+    play_button.text = "PLAY"
+    play_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/game.tscn"))
+    layout.add_child(play_button)
+
 func _select_character(index: int) -> void:
     if index < 0 or index >= characters.size():
         return
