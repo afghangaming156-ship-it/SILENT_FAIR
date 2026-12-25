@@ -51,6 +51,13 @@ func _process(delta: float) -> void:
     if is_instance_valid(right_leg):
         right_leg.rotation.z = swing * 0.75
 
+func _set_running(enabled: bool) -> void:
+    run_enabled = enabled
+
+func _jump() -> void:
+    if jump_height <= 0.0:
+        jump_velocity = 6.2
+
 func _load_characters() -> void:
     if not FileAccess.file_exists(CHARACTER_DATA_PATH):
         push_warning("Character data file is missing.")
