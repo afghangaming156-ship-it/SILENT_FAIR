@@ -460,7 +460,7 @@ func _throw_grenade() -> void:
     grenade.apply_central_impulse(forward * 8.0 + Vector3.UP * 3.0)
     grenade_count -= 1
     if health_label != null:
-        health_label.text = "HP  %d  |  GRENADES %d" % [int(health), grenade_count]
+        health_label.text = "HP %d | ARMOR %d | G %d" % [int(health), armor_points, grenade_count]
 
 func advance_gun_game() -> void:
     if MatchState.selected_mode != "GUNS GAME":
@@ -696,7 +696,7 @@ func _build_mobile_controls() -> void:
     layer.name = "MobileControls"
     add_child(layer)
     health_label = Label.new()
-    health_label.text = "HP  %d  |  GRENADES 2" % int(health)
+    health_label.text = "HP %d | ARMOR %d | G %d" % [int(health), armor_points, grenade_count]
     health_label.position = Vector2(18, 90)
     health_label.add_theme_font_size_override("font_size", 18)
     layer.add_child(health_label)
