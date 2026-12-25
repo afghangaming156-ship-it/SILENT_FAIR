@@ -69,6 +69,12 @@ var previous_touch := Vector2.ZERO
 func _ready() -> void:
     add_to_group("combatants")
     add_to_group("player")
+    if MatchState.selected_character == "sara":
+        max_health = 80.0
+    elif MatchState.selected_character == "pathan":
+        max_health = 100.0
+    else:
+        max_health = 70.0
     health = max_health
     spawn_position = global_position
     _setup_input()
@@ -680,7 +686,7 @@ func _build_mobile_controls() -> void:
     layer.name = "MobileControls"
     add_child(layer)
     health_label = Label.new()
-    health_label.text = "HP  100  |  GRENADES 2"
+    health_label.text = "HP  %d  |  GRENADES 2" % int(health)
     health_label.position = Vector2(18, 90)
     health_label.add_theme_font_size_override("font_size", 18)
     layer.add_child(health_label)
