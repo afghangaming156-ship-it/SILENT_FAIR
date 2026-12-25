@@ -2,8 +2,11 @@ extends CharacterBody3D
 
 @export var walk_speed := 5.0
 @export var sprint_speed := 8.0
+@export var crouch_speed := 2.8
+@export var prone_speed := 1.4
 @export var jump_velocity := 5.0
 @export var mouse_sensitivity := 0.0025
+
 var gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var yaw := 0.0
 var pitch := 0.0
@@ -12,6 +15,20 @@ var camera_pivot: Node3D
 var camera_node: Camera3D
 var first_person := false
 var visual_root: Node3D
+var left_arm_pivot: Node3D
+var right_arm_pivot: Node3D
+var left_leg_pivot: Node3D
+var right_leg_pivot: Node3D
+var weapon_pivot: Node3D
+var crouching := false
+var prone := false
+var shooting := false
+var reloading := false
+var hit_flash := 0.0
+var anim_time := 0.0
+var recoil := 0.0
+var reload_time := 0.0
+var shot_cooldown := 0.0
 var touch_look_index := -1
 var previous_touch := Vector2.ZERO
 
@@ -28,6 +45,10 @@ func _setup_input() -> void:
     _add_key_action("move_right", KEY_D)
     _add_key_action("jump", KEY_SPACE)
     _add_key_action("sprint", KEY_SHIFT)
+    _add_key_action("shoot", KEY_F)
+    _add_key_action("crouch", KEY_C)
+    _add_key_action("prone", KEY_Z)
+    _add_key_action("reload", KEY_R)
 
 func _add_key_action(action_name: String, key_code: int) -> void:
     if not InputMap.has_action(action_name):
@@ -46,11 +67,24 @@ func _build_player() -> void:
     add_child(collision)
 
     visual_root = Node3D.new()
-    visual_root.name = "Visual"
+    visual_root.name = "AnimatedCharacter"
     add_child(visual_root)
-    _add_visual_capsule(Vector3(0, 1.12, 0), 0.34, 0.92, Color(0.08, 0.09, 0.10))
-    _add_visual_capsule(Vector3(0, 1.83, 0), 0.23, 0.34, Color(0.72, 0.48, 0.34))
-    _add_visual_capsule(Vector3(0, 0.48, 0), 0.14, 0.78, Color(0.06, 0.07, 0.08))
+    _add_capsule(visual_root, "Torso", Vector3(0, 1.12, 0), 0.34, 0.78, Color(0.08, 0.10, 0.09))
+    _add_sphere(visual_root, "Head", Vector3(0, 1.83, 0), Vector3(0.23, 0.29, 0.22), Color(0.72, 0.48, 0.34))
+    _add_sphere(visual_root, "Helmet", Vector3(0, 2.04, -0.01), Vector3(0.25, 0.12, 0.24), Color(0.12, 0.17, 0.12))
+
+    left_arm_pivot = _make_limb(visual_root, "LeftArm", Vector3(-0.39, 1.48, 0), Vector3(0, -0.28, 0), 0.105, 0.62, Color(0.10, 0.12, 0.10))
+    right_arm_pivot = _make_limb(visual_root, "RightArm", Vector3(0.39, 1.48, 0), Vector3(0, -0.28, 0), 0.105, 0.62, Color(0.10, 0.12, 0.10))
+    left_leg_pivot = _make_limb(visual_root, "LeftLeg", Vector3(-0.16, 0.78, 0), Vector3(0, -0.30, 0), 0.13, 0.68, Color(0.06, 0.07, 0.06))
+    right_leg_pivot = _make_limb(visual_root, "RightLeg", Vector3(0.16, 0.78, 0), Vector3(0, -0.30, 0), 0.13, 0.68, Color(0.06, 0.07, 0.06))
+
+    weapon_pivot = Node3D.new()
+    weapon_pivot.name = "Rifle"
+    weapon_pivot.position = Vector3(0.02, -0.30, -0.22)
+    right_arm_pivot.add_child(weapon_pivot)
+    _add_box(weapon_pivot, "RifleBody", Vector3(0.10, 0.10, 0.58), Color(0.10, 0.11, 0.10))
+    _add_box(weapon_pivot, "RifleBarrel", Vector3(0.045, 0.045, 0.38), Color(0.035, 0.04, 0.035), Vector3(0, 0.01, -0.43))
+    _add_box(weapon_pivot, "RifleStock", Vector3(0.08, 0.12, 0.20), Color(0.20, 0.16, 0.11), Vector3(0, -0.015, 0.32))
 
     camera_pivot = Node3D.new()
     camera_pivot.position = Vector3(0, 1.55, 0)
@@ -61,22 +95,78 @@ func _build_player() -> void:
     camera_node.current = true
     camera_pivot.add_child(camera_node)
 
-func _add_visual_capsule(at: Vector3, radius: float, height: float, color: Color) -> void:
-    var mesh_node := MeshInstance3D.new()
+func _make_limb(parent: Node3D, limb_name: String, pivot_at: Vector3, mesh_offset: Vector3, radius: float, height: float, color: Color) -> Node3D:
+    var pivot := Node3D.new()
+    pivot.name = limb_name + "Pivot"
+    pivot.position = pivot_at
+    parent.add_child(pivot)
+    _add_capsule(pivot, limb_name + "Mesh", mesh_offset, radius, height, color)
+    return pivot
+
+func _add_capsule(parent: Node3D, part_name: String, at: Vector3, radius: float, height: float, color: Color) -> void:
+    var node := MeshInstance3D.new()
+    node.name = part_name
     var mesh := CapsuleMesh.new()
     mesh.radius = radius
     mesh.height = height
-    mesh_node.mesh = mesh
-    mesh_node.position = at
+    node.mesh = mesh
+    node.position = at
+    node.material_override = _material(color)
+    parent.add_child(node)
+
+func _add_sphere(parent: Node3D, part_name: String, at: Vector3, dimensions: Vector3, color: Color) -> void:
+    var node := MeshInstance3D.new()
+    node.name = part_name
+    var mesh := SphereMesh.new()
+    node.mesh = mesh
+    node.position = at
+    node.scale = dimensions
+    node.material_override = _material(color)
+    parent.add_child(node)
+
+func _add_box(parent: Node3D, part_name: String, dimensions: Vector3, color: Color, at: Vector3 = Vector3.ZERO) -> void:
+    var node := MeshInstance3D.new()
+    node.name = part_name
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    node.mesh = mesh
+    node.position = at
+    node.material_override = _material(color)
+    parent.add_child(node)
+
+func _material(color: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
     material.albedo_color = color
-    mesh_node.material_override = material
-    visual_root.add_child(mesh_node)
+    material.roughness = 0.82
+    return material
 
 func _physics_process(delta: float) -> void:
+    anim_time += delta
+    shot_cooldown = maxf(0.0, shot_cooldown - delta)
+    recoil = move_toward(recoil, 0.0, delta * 5.0)
+    hit_flash = maxf(0.0, hit_flash - delta)
+    if reloading:
+        reload_time -= delta
+        if reload_time <= 0.0:
+            reloading = false
+
+    if Input.is_action_just_pressed("crouch"):
+        crouching = not crouching
+        if crouching:
+            prone = false
+    if Input.is_action_just_pressed("prone"):
+        prone = not prone
+        crouching = false
+    if _is_held("crouch") and not crouching:
+        crouching = true
+        prone = false
+    if _is_held("prone") and not prone:
+        prone = true
+        crouching = false
+
     if not is_on_floor():
         velocity.y -= gravity * delta
-    elif Input.is_action_just_pressed("jump") or _is_held("jump"):
+    elif (Input.is_action_just_pressed("jump") or _is_held("jump")) and not prone and not crouching:
         velocity.y = jump_velocity
 
     var input_vector := Vector2(
@@ -84,7 +174,8 @@ func _physics_process(delta: float) -> void:
         float(Input.is_action_pressed("move_back") or _is_held("move_back")) - float(Input.is_action_pressed("move_forward") or _is_held("move_forward"))
     )
     var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
-    var speed := sprint_speed if Input.is_action_pressed("sprint") or _is_held("sprint") else walk_speed
+    var sprinting := (Input.is_action_pressed("sprint") or _is_held("sprint")) and not crouching and not prone
+    var speed := prone_speed if prone else (crouch_speed if crouching else (sprint_speed if sprinting else walk_speed))
     if direction.length() > 0.001:
         velocity.x = direction.x * speed
         velocity.z = direction.z * speed
@@ -92,7 +183,55 @@ func _physics_process(delta: float) -> void:
     else:
         velocity.x = move_toward(velocity.x, 0.0, walk_speed * 7.0 * delta)
         velocity.z = move_toward(velocity.z, 0.0, walk_speed * 7.0 * delta)
+
+    var moving := input_vector.length() > 0.1 and is_on_floor()
+    _animate_character(delta, moving, sprinting)
+
+    if Input.is_action_pressed("shoot") or _is_held("shoot"):
+        _shoot()
+    if Input.is_action_just_pressed("reload") or _is_held("reload"):
+        _start_reload()
+
     move_and_slide()
+
+func _animate_character(delta: float, moving: bool, sprinting: bool) -> void:
+    var swing := sin(anim_time * (12.0 if sprinting else 8.0)) * (0.72 if sprinting else 0.42) if moving else sin(anim_time * 2.0) * 0.025
+    var target_height := 0.0
+    var torso_tilt := 0.0
+    if crouching:
+        target_height = -0.48
+        torso_tilt = -0.12
+    elif prone:
+        target_height = -0.92
+        torso_tilt = -1.25
+    elif not is_on_floor():
+        torso_tilt = 0.12
+    visual_root.position.y = lerpf(visual_root.position.y, target_height, delta * 9.0)
+    visual_root.rotation.x = lerpf(visual_root.rotation.x, torso_tilt, delta * 8.0)
+
+    var aiming := shooting or reloading
+    left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, -0.95 if aiming else (0.0 if prone else swing), delta * 10.0)
+    right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, -1.05 - recoil if aiming else (0.0 if prone else -swing), delta * 12.0)
+    left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, -0.45 if crouching else (0.15 if prone else -swing), delta * 9.0)
+    right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, -0.45 if crouching else (0.15 if prone else swing), delta * 9.0)
+    if reloading:
+        weapon_pivot.rotation.x = sin((1.5 - reload_time) * 4.0) * 0.28
+    else:
+        weapon_pivot.rotation.x = lerpf(weapon_pivot.rotation.x, -recoil, delta * 14.0)
+    shooting = false
+
+func _shoot() -> void:
+    if shot_cooldown > 0.0 or reloading:
+        return
+    shooting = true
+    recoil = 0.18
+    shot_cooldown = 0.22
+
+func _start_reload() -> void:
+    if reloading:
+        return
+    reloading = true
+    reload_time = 1.5
 
 func _is_held(action_name: String) -> bool:
     return bool(held_actions.get(action_name, false))
@@ -112,7 +251,6 @@ func _unhandled_input(event: InputEvent) -> void:
             touch_look_index = -1
     elif event is InputEventScreenDrag and event.index == touch_look_index:
         _look(event.position - previous_touch)
-        previous_touch = event.position
 
 func _look(relative: Vector2) -> void:
     yaw -= relative.x * mouse_sensitivity
@@ -130,12 +268,23 @@ func _build_mobile_controls() -> void:
     _make_hold_button(layer, "▶", "move_right", 0.12, 0.82, 0.23, 0.94)
     _make_hold_button(layer, "RUN", "sprint", 0.20, 0.70, 0.32, 0.82)
     _make_hold_button(layer, "JUMP", "jump", 0.84, 0.78, 0.98, 0.94)
+    _make_hold_button(layer, "FIRE", "shoot", 0.84, 0.60, 0.98, 0.76)
+    _make_hold_button(layer, "CROUCH", "crouch", 0.68, 0.82, 0.82, 0.94)
+    _make_hold_button(layer, "PRONE", "prone", 0.68, 0.68, 0.82, 0.80)
+    var reload_button := Button.new()
+    reload_button.text = "RELOAD"
+    reload_button.anchor_left = 0.68
+    reload_button.anchor_top = 0.56
+    reload_button.anchor_right = 0.82
+    reload_button.anchor_bottom = 0.67
+    reload_button.pressed.connect(_start_reload)
+    layer.add_child(reload_button)
     var camera_button := Button.new()
     camera_button.text = "CAM"
     camera_button.anchor_left = 0.84
-    camera_button.anchor_top = 0.64
+    camera_button.anchor_top = 0.46
     camera_button.anchor_right = 0.98
-    camera_button.anchor_bottom = 0.75
+    camera_button.anchor_bottom = 0.57
     camera_button.pressed.connect(_toggle_camera)
     layer.add_child(camera_button)
 
