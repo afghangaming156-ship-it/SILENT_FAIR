@@ -31,6 +31,17 @@ func _build_arena() -> void:
     _add_static_box("SouthWall", Vector3(0, 1.5, 25), Vector3(34, 3, 0.8), wall_color)
     _add_static_box("WestWall", Vector3(-17, 1.5, 0), Vector3(0.8, 3, 50), wall_color)
     _add_static_box("EastWall", Vector3(17, 1.5, 0), Vector3(0.8, 3, 50), wall_color)
+
+    # Open central four-way room: four wall sections, no roof and no doors.
+    var room_wall := Color(0.38, 0.40, 0.40)
+    _add_static_box("CenterNorthWest", Vector3(-4.0, 1.25, -5.0), Vector3(2.0, 2.5, 0.45), room_wall)
+    _add_static_box("CenterNorthEast", Vector3(4.0, 1.25, -5.0), Vector3(2.0, 2.5, 0.45), room_wall)
+    _add_static_box("CenterSouthWest", Vector3(-4.0, 1.25, 5.0), Vector3(2.0, 2.5, 0.45), room_wall)
+    _add_static_box("CenterSouthEast", Vector3(4.0, 1.25, 5.0), Vector3(2.0, 2.5, 0.45), room_wall)
+    _add_static_box("CenterWestNorth", Vector3(-5.0, 1.25, -4.0), Vector3(0.45, 2.5, 2.0), room_wall)
+    _add_static_box("CenterWestSouth", Vector3(-5.0, 1.25, 4.0), Vector3(0.45, 2.5, 2.0), room_wall)
+    _add_static_box("CenterEastNorth", Vector3(5.0, 1.25, -4.0), Vector3(0.45, 2.5, 2.0), room_wall)
+    _add_static_box("CenterEastSouth", Vector3(5.0, 1.25, 4.0), Vector3(0.45, 2.5, 2.0), room_wall)
     var container_color := Color(0.16, 0.22, 0.12)
     _add_static_box("GreenContainerA", Vector3(-7, 1.2, -8), Vector3(5, 2.4, 2.2), container_color)
     _add_static_box("GreenContainerB", Vector3(7, 1.2, 8), Vector3(5, 2.4, 2.2), container_color)
