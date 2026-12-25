@@ -27,7 +27,7 @@ func _setup_input() -> void:
     _add_key_action("jump", KEY_SPACE)
     _add_key_action("sprint", KEY_SHIFT)
 
-func _add_key_action(action_name: String, key_code: Key) -> void:
+func _add_key_action(action_name: String, key_code: int) -> void:
     if not InputMap.has_action(action_name):
         InputMap.add_action(action_name)
     var event := InputEventKey.new()
@@ -102,7 +102,7 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     elif event is InputEventScreenTouch:
-        if event.pressed and touch_look_index == -1 and event.position.x > get_viewport_rect().size.x * 0.42:
+        if event.pressed and touch_look_index == -1 and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
             touch_look_index = event.index
             previous_touch = event.position
         elif not event.pressed and event.index == touch_look_index:
