@@ -203,7 +203,7 @@ func _refresh_preview() -> void:
         clothes_color = RED if outfit_name.to_lower().contains("red") else (Color(0.82, 0.12, 0.42) if outfit_name.to_lower().contains("pink") else DARK)
         accent_color = GOLD
     elif char_id == "pathan":
-        clothes_color = WHITE
+        clothes_color = DARK if outfit_name.to_lower().contains("dervishi") else WHITE
         accent_color = Color(0.20, 0.32, 0.22)
     _build_humanoid(char_id, clothes_color, accent_color, str(character.get("hair", "dark")))
 
