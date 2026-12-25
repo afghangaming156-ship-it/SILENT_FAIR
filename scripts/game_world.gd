@@ -115,8 +115,9 @@ func _spawn_bots() -> void:
     if bot_script == null:
         push_error("Bot controller script could not be loaded.")
         return
-    for i in range(3):
-        _create_bot(bot_script, 0, Vector3(-9.0 + i * 6.0, 0.2, 18.0), "Ally_%d" % i)
+    if MatchState.selected_mode != "GUNS GAME":
+        for i in range(3):
+            _create_bot(bot_script, 0, Vector3(-9.0 + i * 6.0, 0.2, 18.0), "Ally_%d" % i)
     for i in range(4):
         _create_bot(bot_script, 1, Vector3(-9.0 + i * 6.0, 0.2, -18.0), "Enemy_%d" % i)
 
@@ -143,7 +144,7 @@ func _build_hud() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
     var title := Label.new()
-    title.text = "SILENT FIRE  |  TRAINING"
+    title.text = "SILENT FIRE  |  " + MatchState.selected_mode
     title.position = Vector2(18, 14)
     title.add_theme_font_size_override("font_size", 20)
     layer.add_child(title)
