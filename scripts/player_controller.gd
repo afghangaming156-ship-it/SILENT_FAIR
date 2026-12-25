@@ -29,6 +29,10 @@ var anim_time := 0.0
 var recoil := 0.0
 var reload_time := 0.0
 var shot_cooldown := 0.0
+var magazine_size := 30
+var ammo_in_magazine := 30
+var reserve_ammo := 120
+var ammo_label: Label
 var animation_player: AnimationPlayer
 var was_airborne := false
 var touch_look_index := -1
@@ -218,6 +222,11 @@ func _physics_process(delta: float) -> void:
         reload_time -= delta
         if reload_time <= 0.0:
             reloading = false
+            var needed := magazine_size - ammo_in_magazine
+            var loaded := mini(needed, reserve_ammo)
+            ammo_in_magazine += loaded
+            reserve_ammo -= loaded
+            _update_ammo_label()
 
     if Input.is_action_just_pressed("crouch"):
         crouching = not crouching
@@ -306,21 +315,37 @@ func _update_animation_state(moving: bool, sprinting: bool) -> void:
         animation_player.play(next_animation, 0.12)
 
 func _shoot() -> void:
-    if shot_cooldown > 0.0 or reloading:
+    if shot_cooldown > 0.0 or reloading or ammo_in_magazine <= 0:
         return
     shooting = true
     recoil = 0.18
     shot_cooldown = 0.22
-    if animation_player != null and not reloading:
+    ammo_in_magazine -= 1
+    _update_ammo_label()
+    if camera_node != null:
+        var ray_from := camera_node.global_position
+        var ray_to := ray_from + (-camera_node.global_transform.basis.z * 100.0)
+        var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to)
+        query.exclude = [self]
+        var hit := get_world_3d().direct_space_state.intersect_ray(query)
+        if not hit.is_empty():
+            var target = hit.get("collider")
+            if target != null and target.has_method("take_damage"):
+                target.take_damage(25)
+    if animation_player != null:
         animation_player.play("shoot", 0.03)
 
 func _start_reload() -> void:
-    if reloading:
+    if reloading or ammo_in_magazine >= magazine_size or reserve_ammo <= 0:
         return
     reloading = true
     reload_time = 1.5
     if animation_player != null:
         animation_player.play("reload", 0.08)
+
+func _update_ammo_label() -> void:
+    if ammo_label != null:
+        ammo_label.text = "AMMO  %02d / %03d" % [ammo_in_magazine, reserve_ammo]
 
 func _is_held(action_name: String) -> bool:
     return bool(held_actions.get(action_name, false))
@@ -351,6 +376,11 @@ func _build_mobile_controls() -> void:
     var layer := CanvasLayer.new()
     layer.name = "MobileControls"
     add_child(layer)
+    ammo_label = Label.new()
+    ammo_label.text = "AMMO  30 / 120"
+    ammo_label.position = Vector2(18, 42)
+    ammo_label.add_theme_font_size_override("font_size", 18)
+    layer.add_child(ammo_label)
     _make_hold_button(layer, "▲", "move_forward", 0.04, 0.70, 0.15, 0.82)
     _make_hold_button(layer, "▼", "move_back", 0.04, 0.84, 0.15, 0.96)
     _make_hold_button(layer, "◀", "move_left", 0.0, 0.82, 0.11, 0.94)
