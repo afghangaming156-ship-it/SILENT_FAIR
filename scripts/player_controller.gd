@@ -1,5 +1,10 @@
 extends CharacterBody3D
 
+@export var team := 0
+@export var max_health := 100.0
+var health := 100.0
+var death_timer := 0.0
+var spawn_position := Vector3.ZERO
 @export var walk_speed := 5.0
 @export var sprint_speed := 8.0
 @export var crouch_speed := 2.8
@@ -60,6 +65,10 @@ var touch_look_index := -1
 var previous_touch := Vector2.ZERO
 
 func _ready() -> void:
+    add_to_group("combatants")
+    add_to_group("player")
+    health = max_health
+    spawn_position = global_position
     _setup_input()
     _build_player()
     _setup_weapon_audio()
@@ -239,6 +248,11 @@ func _material(color: Color) -> StandardMaterial3D:
     return material
 
 func _physics_process(delta: float) -> void:
+    if health <= 0.0:
+        death_timer -= delta
+        if death_timer <= 0.0:
+            _respawn_player()
+        return
     anim_time += delta
     shot_cooldown = maxf(0.0, shot_cooldown - delta)
     recoil = move_toward(recoil, 0.0, delta * 5.0)
@@ -380,10 +394,42 @@ func _shoot() -> void:
         var hit := get_world_3d().direct_space_state.intersect_ray(query)
         if not hit.is_empty():
             var target = hit.get("collider")
-            if target != null and target.has_method("take_damage"):
-                target.take_damage(int(weapon["damage"]))
+            if target != null and target.has_method("take_damage") and target != self:
+                if int(target.get("team")) != team:
+                    target.take_damage(int(weapon["damage"]), team)
     if animation_player != null:
         animation_player.play("shoot", 0.03)
+
+
+func take_damage(amount: int, attacker_team: int = 1) -> void:
+    if health <= 0.0:
+        return
+    health = maxf(0.0, health - float(amount))
+    if health <= 0.0:
+        death_timer = 3.0
+        visible = false
+        var manager := get_tree().get_first_node_in_group("match_manager")
+        if manager != null:
+            manager.register_kill(attacker_team, self)
+
+func _respawn_player() -> void:
+    health = max_health
+    global_position = spawn_position
+    velocity = Vector3.ZERO
+    visible = true
+
+func advance_gun_game() -> void:
+    if MatchState.selected_mode != "GUNS GAME":
+        return
+    if current_weapon_index < weapon_definitions.size() - 1:
+        _save_current_ammo()
+        current_weapon_index += 1
+        _apply_weapon_definition()
+        _update_weapon_hud()
+    else:
+        var manager := get_tree().get_first_node_in_group("match_manager")
+        if manager != null:
+            manager.finish_gun_game()
 
 func _start_reload() -> void:
     var weapon: Dictionary = weapon_definitions[current_weapon_index]
