@@ -213,30 +213,77 @@ func _refresh_preview() -> void:
     _build_humanoid(char_id, clothes_color, accent_color, str(character.get("hair", "dark")))
 
 func _build_humanoid(char_id: String, clothes: Color, accent: Color, hair_style: String) -> void:
+    # Layered body silhouette
     _add_capsule("Body", Vector3(0, 1.15, 0), 0.34, 0.92, clothes)
     _add_capsule("Neck", Vector3(0, 1.72, 0), 0.12, 0.22, SKIN)
     _add_sphere("Head", Vector3(0, 1.98, 0), Vector3(0.25, 0.31, 0.23), SKIN)
 
     var hair_color := Color(0.88, 0.88, 0.84) if hair_style.to_lower().contains("white") else Color(0.055, 0.045, 0.035)
-    _add_sphere("Hair", Vector3(0, 2.19, -0.015), Vector3(0.26, 0.15, 0.24), hair_color)
+    _add_sphere("HairCap", Vector3(0, 2.19, -0.015), Vector3(0.26, 0.15, 0.24), hair_color)
+
+    # Face details, facing the preview camera (+Z)
+    _add_sphere("LeftEar", Vector3(-0.25, 1.98, 0), Vector3(0.055, 0.085, 0.055), SKIN)
+    _add_sphere("RightEar", Vector3(0.25, 1.98, 0), Vector3(0.055, 0.085, 0.055), SKIN)
+    _add_sphere("LeftEye", Vector3(-0.09, 2.02, 0.213), Vector3(0.027, 0.035, 0.018), Color(0.025, 0.025, 0.025))
+    _add_sphere("RightEye", Vector3(0.09, 2.02, 0.213), Vector3(0.027, 0.035, 0.018), Color(0.025, 0.025, 0.025))
+    _add_box("Nose", Vector3(0, 1.96, 0.235), Vector3(0.055, 0.075, 0.055), SKIN)
+    _add_box("Mouth", Vector3(0, 1.88, 0.225), Vector3(0.075, 0.018, 0.018), Color(0.24, 0.07, 0.06))
+
+    if char_id == "sara":
+        # Short white hair framing Sara's face
+        _add_sphere("HairLeftSide", Vector3(-0.22, 2.04, 0.015), Vector3(0.075, 0.19, 0.16), hair_color)
+        _add_sphere("HairRightSide", Vector3(0.22, 2.04, 0.015), Vector3(0.075, 0.19, 0.16), hair_color)
+        _add_sphere("HairFringe", Vector3(0, 2.17, 0.17), Vector3(0.19, 0.075, 0.10), hair_color)
+    elif char_id == "pathan":
+        # Afghan-style pakol cap
+        _add_cylinder("Pakol", Vector3(0, 2.23, 0), 0.23, 0.13, Color(0.28, 0.30, 0.25))
+        _add_cylinder("PakolBand", Vector3(0, 2.18, 0), 0.235, 0.035, Color(0.13, 0.15, 0.13))
 
     left_arm = _add_capsule("LeftArm", Vector3(-0.43, 1.24, 0), 0.105, 0.72, clothes)
     right_arm = _add_capsule("RightArm", Vector3(0.43, 1.24, 0), 0.105, 0.72, clothes)
-    left_leg = _add_capsule("LeftLeg", Vector3(-0.17, 0.48, 0), 0.13, 0.78, DARK if char_id != "pathan" else WHITE)
-    right_leg = _add_capsule("RightLeg", Vector3(0.17, 0.48, 0), 0.13, 0.78, DARK if char_id != "pathan" else WHITE)
-    _add_box("ChestMark", Vector3(0, 1.36, 0.315), Vector3(0.22, 0.12, 0.025), accent)
+    left_leg = _add_capsule("LeftLeg", Vector3(-0.17, 0.48, 0), 0.13, 0.78, DARK if char_id != "pathan" or clothes == DARK else WHITE)
+    right_leg = _add_capsule("RightLeg", Vector3(0.17, 0.48, 0), 0.13, 0.78, DARK if char_id != "pathan" or clothes == DARK else WHITE)
 
-    if char_id == "pathan":
-        _add_box("WaistSash", Vector3(0, 0.93, 0.02), Vector3(0.62, 0.10, 0.38), accent)
-    elif char_id == "khan":
-        _add_box("DervishiBand", Vector3(0, 1.0, 0.02), Vector3(0.66, 0.08, 0.38), accent)
+    # Boots and gloves
+    var boot_color := Color(0.055, 0.06, 0.055) if char_id != "pathan" or clothes == DARK else Color(0.34, 0.31, 0.25)
+    _add_box("LeftBoot", Vector3(-0.17, 0.105, 0.045), Vector3(0.25, 0.20, 0.39), boot_color)
+    _add_box("RightBoot", Vector3(0.17, 0.105, 0.045), Vector3(0.25, 0.20, 0.39), boot_color)
+    _add_sphere("LeftGlove", Vector3(-0.44, 0.88, 0.015), Vector3(0.115, 0.13, 0.11), boot_color)
+    _add_sphere("RightGlove", Vector3(0.44, 0.88, 0.015), Vector3(0.115, 0.13, 0.11), boot_color)
 
-func _set_running(enabled: bool) -> void:
-    run_enabled = enabled
+    # Tactical vest, shoulder protection, straps and equipment
+    if char_id != "pathan" or clothes == DARK:
+        _add_box("TacticalVest", Vector3(0, 1.30, 0.285), Vector3(0.48, 0.55, 0.12), Color(0.12, 0.14, 0.12))
+        _add_box("VestFrontPanel", Vector3(0, 1.34, 0.355), Vector3(0.30, 0.27, 0.025), accent)
+        _add_box("LeftShoulderPad", Vector3(-0.39, 1.48, 0), Vector3(0.20, 0.16, 0.25), Color(0.10, 0.12, 0.10))
+        _add_box("RightShoulderPad", Vector3(0.39, 1.48, 0), Vector3(0.20, 0.16, 0.25), Color(0.10, 0.12, 0.10))
+        for pouch_x in [-0.17, 0.0, 0.17]:
+            _add_box("AmmoPouch", Vector3(pouch_x, 1.12, 0.365), Vector3(0.12, 0.16, 0.08), accent.darkened(0.25))
+        _add_box("ChestMark", Vector3(0, 1.57, 0.345), Vector3(0.18, 0.07, 0.025), accent)
+        _add_box("UtilityBelt", Vector3(0, 0.91, 0.02), Vector3(0.63, 0.10, 0.39), Color(0.10, 0.11, 0.09))
+    else:
+        # Afghan clothing: long tunic and waistcoat details
+        _add_box("AfghanWaistcoat", Vector3(0, 1.28, 0.285), Vector3(0.43, 0.48, 0.08), Color(0.68, 0.65, 0.56))
+        _add_box("WaistSash", Vector3(0, 0.94, 0.02), Vector3(0.62, 0.09, 0.38), accent)
+        _add_box("TunicTrim", Vector3(0, 1.52, 0.337), Vector3(0.055, 0.28, 0.018), Color(0.38, 0.31, 0.20))
 
-func _jump() -> void:
-    if jump_height <= 0.001:
-        jump_velocity = 5.2
+    if char_id == "khan":
+        _add_box("DervishiBand", Vector3(0, 0.99, 0.03), Vector3(0.66, 0.07, 0.40), accent)
+    elif char_id == "sara":
+        _add_box("SaraBelt", Vector3(0, 0.94, 0.03), Vector3(0.56, 0.07, 0.36), GOLD)
+        _add_sphere("BeltBuckle", Vector3(0, 0.94, 0.225), Vector3(0.07, 0.07, 0.025), GOLD)
+
+func _add_cylinder(part_name: String, at: Vector3, radius: float, height: float, color: Color) -> void:
+    var node := MeshInstance3D.new()
+    node.name = part_name
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    node.mesh = mesh
+    node.position = at
+    node.material_override = _material(color)
+    preview_root.add_child(node)
 
 func _material(color: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
