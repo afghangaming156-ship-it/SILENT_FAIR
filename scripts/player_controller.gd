@@ -4,6 +4,8 @@ extends CharacterBody3D
 @export var max_health := 100.0
 var health := 100.0
 var grenade_count := 2
+var armor_points := 50
+var helmet_equipped := true
 var health_label: Label
 var death_timer := 0.0
 var spawn_position := Vector3.ZERO
@@ -417,9 +419,15 @@ func _shoot() -> void:
 func take_damage(amount: int, attacker_team: int = 1) -> void:
     if health <= 0.0:
         return
-    health = maxf(0.0, health - float(amount))
+    var incoming_damage := amount
+    var armor_absorb := mini(armor_points, int(ceil(float(amount) * 0.4)))
+    armor_points -= armor_absorb
+    incoming_damage -= armor_absorb
+    if helmet_equipped:
+        incoming_damage = int(ceil(float(incoming_damage) * 0.9))
+    health = maxf(0.0, health - float(incoming_damage))
     if health_label != null:
-        health_label.text = "HP  %d  |  GRENADES %d" % [int(health), grenade_count]
+        health_label.text = "HP %d | ARMOR %d | G %d" % [int(health), armor_points, grenade_count]
     if health <= 0.0:
         death_timer = 3.0
         visual_root.visible = false
@@ -429,11 +437,13 @@ func take_damage(amount: int, attacker_team: int = 1) -> void:
 
 func _respawn_player() -> void:
     health = max_health
+    armor_points = 50
+    grenade_count = 2
     global_position = spawn_position
     velocity = Vector3.ZERO
     visual_root.visible = true
     if health_label != null:
-        health_label.text = "HP  %d  |  GRENADES %d" % [int(health), grenade_count]
+        health_label.text = "HP %d | ARMOR %d | G %d" % [int(health), armor_points, grenade_count]
 
 func _throw_grenade() -> void:
     if grenade_count <= 0:
