@@ -30,7 +30,7 @@ func register_kill(scoring_team: int, victim: Node) -> void:
         var player := get_tree().get_first_node_in_group("player")
         if player != null and player.has_method("advance_gun_game"):
             player.advance_gun_game()
-    if MatchState.selected_mode != "ROOM" and team_scores[scoring_team] >= MatchState.target_kills:
+    if MatchState.selected_mode != "GUNS GAME" and team_scores[scoring_team] >= MatchState.target_kills:
         _finish_match()
     _refresh_hud()
 
