@@ -412,6 +412,8 @@ func take_damage(amount: int, attacker_team: int = 1) -> void:
     if health <= 0.0:
         return
     health = maxf(0.0, health - float(amount))
+    if health_label != null:
+        health_label.text = "HP  %d  |  GRENADES %d" % [int(health), grenade_count]
     if health <= 0.0:
         death_timer = 3.0
         visual_root.visible = false
