@@ -15,7 +15,11 @@ func _build_environment() -> void:
     environment.background_color = Color(0.48, 0.61, 0.72)
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(0.72, 0.74, 0.76)
-    environment.ambient_light_energy = 0.8
+    environment.ambient_light_energy = 0.85
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.fog_enabled = true
+    environment.fog_light_color = Color(0.58, 0.62, 0.64)
+    environment.fog_density = 0.003
     world.environment = environment
     add_child(world)
     var sun := DirectionalLight3D.new()
@@ -64,6 +68,29 @@ func _build_arena() -> void:
     _add_static_box("NorthSpawnPad", Vector3(0, 0.015, -21.0), Vector3(9.0, 0.03, 2.2), Color(0.35, 0.32, 0.25))
     _add_static_box("SouthSpawnPad", Vector3(0, 0.015, 21.0), Vector3(9.0, 0.03, 2.2), Color(0.35, 0.32, 0.25))
 
+func _make_surface_material(base_color: Color, metallic_value: float, roughness_value: float, noise_frequency: float, uv_scale: Vector3) -> StandardMaterial3D:
+    var noise := FastNoiseLite.new()
+    noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    noise.frequency = noise_frequency
+    noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+    noise.fractal_octaves = 4
+    noise.fractal_gain = 0.52
+    noise.fractal_lacunarity = 2.0
+
+    var texture := NoiseTexture2D.new()
+    texture.width = 256
+    texture.height = 256
+    texture.seamless = true
+    texture.noise = noise
+
+    var material := StandardMaterial3D.new()
+    material.albedo_color = base_color
+    material.albedo_texture = texture
+    material.metallic = metallic_value
+    material.roughness = roughness_value
+    material.uv1_scale = uv_scale
+    return material
+
 func _add_container(object_name: String, at: Vector3, dimensions: Vector3, color: Color) -> void:
     var body := StaticBody3D.new()
     body.name = object_name
@@ -72,10 +99,7 @@ func _add_container(object_name: String, at: Vector3, dimensions: Vector3, color
     var mesh := BoxMesh.new()
     mesh.size = dimensions
     mesh_node.mesh = mesh
-    var material := StandardMaterial3D.new()
-    material.albedo_color = color
-    material.metallic = 0.28
-    material.roughness = 0.72
+    var material := _make_surface_material(color, 0.42, 0.78, 0.075, Vector3(2.8, 2.8, 2.8))
     mesh_node.material_override = material
     body.add_child(mesh_node)
     var collision := CollisionShape3D.new()
@@ -118,9 +142,15 @@ func _add_static_box(object_name: String, at: Vector3, dimensions: Vector3, colo
     var mesh := BoxMesh.new()
     mesh.size = dimensions
     mesh_node.mesh = mesh
-    var material := StandardMaterial3D.new()
-    material.albedo_color = color
-    material.roughness = 0.9
+    var material: StandardMaterial3D
+    if object_name == "Ground":
+        material = _make_surface_material(color, 0.0, 1.0, 0.022, Vector3(5.0, 5.0, 5.0))
+    elif object_name.contains("Wall"):
+        material = _make_surface_material(color, 0.0, 0.96, 0.11, Vector3(2.0, 2.0, 2.0))
+    elif object_name.contains("SpawnPad"):
+        material = _make_surface_material(color, 0.0, 1.0, 0.045, Vector3(3.0, 3.0, 3.0))
+    else:
+        material = _make_surface_material(color, 0.0, 0.9, 0.06, Vector3(2.0, 2.0, 2.0))
     mesh_node.material_override = material
     body.add_child(mesh_node)
     var collision := CollisionShape3D.new()
