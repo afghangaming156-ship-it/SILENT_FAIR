@@ -7,6 +7,11 @@ config_version=5
 config/name="SILENT FIRE"
 run/main_scene="res://scenes/character_select.tscn"
 
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/handheld/orientation=1
+
 [autoload]
 MatchState="*res://scripts/match_state.gd"
 
