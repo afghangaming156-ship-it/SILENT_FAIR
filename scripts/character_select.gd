@@ -9,6 +9,14 @@ var preview_root: Node3D
 var info_label: Label
 var outfit_label: Label
 var unlock_label: Label
+var left_arm: MeshInstance3D
+var right_arm: MeshInstance3D
+var left_leg: MeshInstance3D
+var right_leg: MeshInstance3D
+var run_enabled := false
+var animation_clock := 0.0
+var jump_height := 0.0
+var jump_velocity := 0.0
 
 const SKIN := Color(0.72, 0.48, 0.34)
 const DARK := Color(0.08, 0.09, 0.10)
@@ -21,6 +29,26 @@ func _ready() -> void:
     _build_stage()
     _build_interface()
     _select_character(0)
+
+func _process(delta: float) -> void:
+    animation_clock += delta * (8.0 if run_enabled else 2.0)
+    if jump_height > 0.0 or jump_velocity > 0.0:
+        jump_velocity -= 12.0 * delta
+        jump_height = maxf(0.0, jump_height + jump_velocity * delta)
+        if jump_height == 0.0:
+            jump_velocity = 0.0
+    if is_instance_valid(preview_root):
+        var idle_bob := 0.025 * sin(animation_clock) if not run_enabled else 0.0
+        preview_root.position.y = jump_height + idle_bob
+    var swing := sin(animation_clock) * (0.65 if run_enabled else 0.08)
+    if is_instance_valid(left_arm):
+        left_arm.rotation.z = swing
+    if is_instance_valid(right_arm):
+        right_arm.rotation.z = -swing
+    if is_instance_valid(left_leg):
+        left_leg.rotation.z = -swing * 0.75
+    if is_instance_valid(right_leg):
+        right_leg.rotation.z = swing * 0.75
 
 func _load_characters() -> void:
     if not FileAccess.file_exists(CHARACTER_DATA_PATH):
@@ -110,10 +138,28 @@ func _build_interface() -> void:
     outfit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     layout.add_child(outfit_label)
 
+    var action_row := HBoxContainer.new()
+    action_row.alignment = BoxContainer.ALIGNMENT_CENTER
+    layout.add_child(action_row)
+
     var outfit_button := Button.new()
     outfit_button.text = "CHANGE OUTFIT"
+    outfit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     outfit_button.pressed.connect(_next_outfit)
-    layout.add_child(outfit_button)
+    action_row.add_child(outfit_button)
+
+    var run_button := Button.new()
+    run_button.text = "RUN / WALK"
+    run_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    run_button.toggle_mode = true
+    run_button.toggled.connect(_set_running)
+    action_row.add_child(run_button)
+
+    var jump_button := Button.new()
+    jump_button.text = "JUMP"
+    jump_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    jump_button.pressed.connect(_jump)
+    action_row.add_child(jump_button)
 
 func _select_character(index: int) -> void:
     if index < 0 or index >= characters.size():
@@ -133,6 +179,14 @@ func _next_outfit() -> void:
 func _refresh_preview() -> void:
     for child in preview_root.get_children():
         child.queue_free()
+    left_arm = null
+    right_arm = null
+    left_leg = null
+    right_leg = null
+    preview_root.position = Vector3.ZERO
+    jump_height = 0.0
+    jump_velocity = 0.0
+    animation_clock = 0.0
 
     var character: Dictionary = characters[selected_index]
     var outfit_list: Array = character.get("outfits", [])
@@ -161,10 +215,10 @@ func _build_humanoid(char_id: String, clothes: Color, accent: Color, hair_style:
     var hair_color := Color(0.88, 0.88, 0.84) if hair_style.to_lower().contains("white") else Color(0.055, 0.045, 0.035)
     _add_sphere("Hair", Vector3(0, 2.19, -0.015), Vector3(0.26, 0.15, 0.24), hair_color)
 
-    _add_capsule("LeftArm", Vector3(-0.43, 1.24, 0), 0.105, 0.72, clothes)
-    _add_capsule("RightArm", Vector3(0.43, 1.24, 0), 0.105, 0.72, clothes)
-    _add_capsule("LeftLeg", Vector3(-0.17, 0.48, 0), 0.13, 0.78, DARK if char_id != "pathan" else WHITE)
-    _add_capsule("RightLeg", Vector3(0.17, 0.48, 0), 0.13, 0.78, DARK if char_id != "pathan" else WHITE)
+    left_arm = _add_capsule("LeftArm", Vector3(-0.43, 1.24, 0), 0.105, 0.72, clothes)
+    right_arm = _add_capsule("RightArm", Vector3(0.43, 1.24, 0), 0.105, 0.72, clothes)
+    left_leg = _add_capsule("LeftLeg", Vector3(-0.17, 0.48, 0), 0.13, 0.78, DARK if char_id != "pathan" else WHITE)
+    right_leg = _add_capsule("RightLeg", Vector3(0.17, 0.48, 0), 0.13, 0.78, DARK if char_id != "pathan" else WHITE)
     _add_box("ChestMark", Vector3(0, 1.36, 0.315), Vector3(0.22, 0.12, 0.025), accent)
 
     if char_id == "pathan":
@@ -172,13 +226,20 @@ func _build_humanoid(char_id: String, clothes: Color, accent: Color, hair_style:
     elif char_id == "khan":
         _add_box("DervishiBand", Vector3(0, 1.0, 0.02), Vector3(0.66, 0.08, 0.38), accent)
 
+func _set_running(enabled: bool) -> void:
+    run_enabled = enabled
+
+func _jump() -> void:
+    if jump_height <= 0.001:
+        jump_velocity = 5.2
+
 func _material(color: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
     material.albedo_color = color
     material.roughness = 0.82
     return material
 
-func _add_capsule(part_name: String, at: Vector3, radius: float, height: float, color: Color) -> void:
+func _add_capsule(part_name: String, at: Vector3, radius: float, height: float, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
     node.name = part_name
     var mesh := CapsuleMesh.new()
@@ -188,6 +249,7 @@ func _add_capsule(part_name: String, at: Vector3, radius: float, height: float, 
     node.position = at
     node.material_override = _material(color)
     preview_root.add_child(node)
+    return node
 
 func _add_sphere(part_name: String, at: Vector3, dimensions: Vector3, color: Color) -> void:
     var node := MeshInstance3D.new()
