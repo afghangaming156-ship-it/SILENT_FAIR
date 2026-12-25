@@ -7,6 +7,9 @@ config_version=5
 config/name="SILENT FIRE"
 run/main_scene="res://scenes/character_select.tscn"
 
+[autoload]
+MatchState="*res://scripts/match_state.gd"
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
