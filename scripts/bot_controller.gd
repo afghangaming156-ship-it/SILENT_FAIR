@@ -126,11 +126,15 @@ func take_damage(amount: int, attacker_team: int = 0) -> void:
     if health <= 0.0:
         health = 0.0
         respawn_timer = 3.0
+        if is_instance_valid(visual):
+            visual.visible = false
         if match_manager != null:
             match_manager.register_kill(attacker_team, self)
 
 func _respawn() -> void:
     health = 100.0
+    if is_instance_valid(visual):
+        visual.visible = true
     var side := -1.0 if team == 1 else 1.0
     global_position = Vector3(randf_range(-10, 10), 0.2, side * randf_range(17, 20))
     velocity = Vector3.ZERO
