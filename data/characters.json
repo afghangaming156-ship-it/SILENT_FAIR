@@ -1,0 +1,43 @@
+{
+  "characters": [
+    {
+      "id": "khan",
+      "name": "Khan",
+      "unlock": "free",
+      "health_percent": 70,
+      "gender": "male",
+      "hair": "dark",
+      "outfits": [
+        "black Dervishi"
+      ],
+      "initially_unlocked": true
+    },
+    {
+      "id": "sara",
+      "name": "Sara",
+      "unlock": "level 15",
+      "health_percent": 80,
+      "gender": "female",
+      "hair": "short white",
+      "outfits": [
+        "black",
+        "red",
+        "pink"
+      ],
+      "initially_unlocked": false
+    },
+    {
+      "id": "pathan",
+      "name": "Pathan",
+      "unlock": "1000 FC",
+      "health_percent": 100,
+      "gender": "male",
+      "hair": "dark",
+      "outfits": [
+        "five Afghan-style outfits",
+        "three Dervishi outfits"
+      ],
+      "initially_unlocked": false
+    }
+  ]
+}
