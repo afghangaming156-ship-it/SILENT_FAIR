@@ -20,6 +20,7 @@ var right_arm_pivot: Node3D
 var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var weapon_pivot: Node3D
+var weapon_base_position := Vector3(0.02, -0.30, -0.22)
 var crouching := false
 var prone := false
 var shooting := false
@@ -111,7 +112,7 @@ func _build_player() -> void:
 
     weapon_pivot = Node3D.new()
     weapon_pivot.name = "Rifle"
-    weapon_pivot.position = Vector3(0.02, -0.30, -0.22)
+    weapon_pivot.position = weapon_base_position
     right_arm_pivot.add_child(weapon_pivot)
     _add_box(weapon_pivot, "RifleBody", Vector3(0.10, 0.10, 0.58), Color(0.10, 0.11, 0.10))
     _add_box(weapon_pivot, "RifleBarrel", Vector3(0.045, 0.045, 0.38), Color(0.035, 0.04, 0.035), Vector3(0, 0.01, -0.43))
@@ -328,6 +329,16 @@ func _animate_character(delta: float, moving: bool, sprinting: bool) -> void:
         weapon_pivot.rotation.x = sin((1.5 - reload_time) * 4.0) * 0.28
     else:
         weapon_pivot.rotation.x = lerpf(weapon_pivot.rotation.x, -recoil, delta * 14.0)
+    var bob_strength := 0.035 if sprinting else 0.018
+    if not moving:
+        bob_strength = 0.006
+    var sway_x := sin(anim_time * (10.0 if sprinting else 6.0)) * bob_strength if moving else sin(anim_time * 1.8) * 0.004
+    var sway_y := absf(cos(anim_time * (10.0 if sprinting else 6.0))) * bob_strength if moving else sin(anim_time * 2.0) * 0.004
+    if crouching or prone:
+        sway_x *= 0.35
+        sway_y *= 0.35
+    weapon_pivot.position = weapon_base_position + Vector3(sway_x, sway_y, 0.0)
+    weapon_pivot.rotation.z = lerpf(weapon_pivot.rotation.z, -sway_x * 0.8, delta * 8.0)
     shooting = false
 
 func _update_animation_state(moving: bool, sprinting: bool) -> void:
@@ -420,6 +431,24 @@ func _apply_weapon_definition() -> void:
     _add_box(weapon_pivot, "WeaponBody", Vector3(0.10, 0.10, body_length), Color(0.11, 0.13, 0.11))
     _add_box(weapon_pivot, "WeaponBarrel", Vector3(0.045, 0.045, 0.42 if kind != "pistol" else 0.22), Color(0.035, 0.04, 0.035), Vector3(0, 0.01, -body_length * 0.72))
     _add_box(weapon_pivot, "WeaponStock", Vector3(0.08, 0.12, 0.22), Color(0.20, 0.16, 0.11), Vector3(0, -0.015, body_length * 0.65))
+    _add_box(weapon_pivot, "ReceiverTop", Vector3(0.11, 0.035, body_length * 0.70), Color(0.16, 0.18, 0.16), Vector3(0, 0.07, -0.02))
+    _add_box(weapon_pivot, "TopRail", Vector3(0.045, 0.025, body_length * 0.72), Color(0.025, 0.03, 0.025), Vector3(0, 0.105, -0.025))
+    _add_box(weapon_pivot, "FrontSight", Vector3(0.025, 0.075, 0.035), Color(0.20, 0.22, 0.20), Vector3(0, 0.15, -body_length * 0.66))
+    _add_box(weapon_pivot, "RearSight", Vector3(0.035, 0.055, 0.035), Color(0.20, 0.22, 0.20), Vector3(0, 0.14, body_length * 0.20))
+    _add_box(weapon_pivot, "Handguard", Vector3(0.13, 0.105, body_length * 0.38), Color(0.09, 0.105, 0.09), Vector3(0, -0.005, -body_length * 0.31))
+    _add_box(weapon_pivot, "Grip", Vector3(0.09, 0.17, 0.11), Color(0.12, 0.10, 0.075), Vector3(0, -0.14, body_length * 0.20))
+    if kind == "rifle":
+        _add_box(weapon_pivot, "StockPad", Vector3(0.10, 0.14, 0.035), Color(0.035, 0.04, 0.035), Vector3(0, -0.005, body_length * 0.80))
+        for rail_index in range(4):
+            _add_box(weapon_pivot, "RailRidge" + str(rail_index), Vector3(0.14, 0.018, 0.025), Color(0.16, 0.18, 0.16), Vector3(0, -0.02, -0.24 + float(rail_index) * 0.075))
+    elif kind == "sniper":
+        _add_box(weapon_pivot, "ScopeLensFront", Vector3(0.095, 0.095, 0.035), Color(0.10, 0.16, 0.15), Vector3(0, 0.18, -0.225))
+        _add_box(weapon_pivot, "ScopeLensRear", Vector3(0.095, 0.095, 0.035), Color(0.10, 0.16, 0.15), Vector3(0, 0.18, 0.145))
+    elif kind == "shotgun":
+        _add_box(weapon_pivot, "ShotgunPump", Vector3(0.15, 0.13, 0.20), Color(0.12, 0.10, 0.075), Vector3(0, -0.09, -0.24))
+    elif kind == "pistol":
+        _add_box(weapon_pivot, "PistolSlide", Vector3(0.105, 0.07, 0.30), Color(0.16, 0.18, 0.16), Vector3(0, 0.08, -0.025))
+        _add_box(weapon_pivot, "TriggerGuard", Vector3(0.075, 0.018, 0.09), Color(0.20, 0.22, 0.20), Vector3(0, -0.10, 0.035))
     if kind != "pistol":
         _add_box(weapon_pivot, "WeaponMagazine", Vector3(0.075, 0.19, 0.12), Color(0.07, 0.08, 0.07), Vector3(0, -0.13, 0.02))
     if kind == "sniper":
