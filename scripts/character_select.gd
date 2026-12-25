@@ -1,0 +1,212 @@
+extends Node3D
+
+const CHARACTER_DATA_PATH := "res://data/characters.json"
+
+var characters: Array = []
+var selected_index := 0
+var outfit_index := 0
+var preview_root: Node3D
+var info_label: Label
+var outfit_label: Label
+var unlock_label: Label
+
+const SKIN := Color(0.72, 0.48, 0.34)
+const DARK := Color(0.08, 0.09, 0.10)
+const RED := Color(0.62, 0.08, 0.09)
+const WHITE := Color(0.88, 0.86, 0.79)
+const GOLD := Color(0.72, 0.52, 0.18)
+
+func _ready() -> void:
+    _load_characters()
+    _build_stage()
+    _build_interface()
+    _select_character(0)
+
+func _load_characters() -> void:
+    if not FileAccess.file_exists(CHARACTER_DATA_PATH):
+        push_warning("Character data file is missing.")
+        return
+    var parsed = JSON.parse_string(FileAccess.get_file_as_string(CHARACTER_DATA_PATH))
+    if parsed is Dictionary:
+        characters = parsed.get("characters", [])
+
+func _build_stage() -> void:
+    var world := WorldEnvironment.new()
+    var environment := Environment.new()
+    environment.background_mode = Environment.BG_SKY
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color(0.48, 0.53, 0.62)
+    environment.ambient_light_energy = 0.7
+    world.environment = environment
+    add_child(world)
+
+    var light := DirectionalLight3D.new()
+    light.rotation_degrees = Vector3(-35, -25, 0)
+    light.light_energy = 1.25
+    light.shadow_enabled = true
+    add_child(light)
+
+    var camera := Camera3D.new()
+    camera.position = Vector3(0, 1.7, 6.2)
+    camera.look_at(Vector3(0, 1.0, 0), Vector3.UP)
+    add_child(camera)
+    camera.current = true
+
+    var floor := MeshInstance3D.new()
+    var floor_mesh := PlaneMesh.new()
+    floor_mesh.size = Vector2(12, 12)
+    floor.mesh = floor_mesh
+    floor.position.y = -0.04
+    var floor_mat := StandardMaterial3D.new()
+    floor_mat.albedo_color = Color(0.22, 0.24, 0.22)
+    floor_mat.roughness = 0.95
+    floor.material_override = floor_mat
+    add_child(floor)
+
+    preview_root = Node3D.new()
+    preview_root.name = "CharacterPreview"
+    add_child(preview_root)
+
+func _build_interface() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+
+    var panel := PanelContainer.new()
+    panel.anchor_left = 0.03
+    panel.anchor_top = 0.60
+    panel.anchor_right = 0.97
+    panel.anchor_bottom = 0.97
+    layer.add_child(panel)
+
+    var layout := VBoxContainer.new()
+    layout.add_theme_constant_override("separation", 8)
+    panel.add_child(layout)
+
+    var title := Label.new()
+    title.text = "SILENT FIRE  |  CHARACTER SELECT"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 20)
+    layout.add_child(title)
+
+    info_label = Label.new()
+    info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(info_label)
+
+    unlock_label = Label.new()
+    unlock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(unlock_label)
+
+    var characters_row := HBoxContainer.new()
+    characters_row.alignment = BoxContainer.ALIGNMENT_CENTER
+    layout.add_child(characters_row)
+    for i in range(characters.size()):
+        var button := Button.new()
+        button.text = str(characters[i].get("name", "Character"))
+        button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        button.pressed.connect(_select_character.bind(i))
+        characters_row.add_child(button)
+
+    outfit_label = Label.new()
+    outfit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(outfit_label)
+
+    var outfit_button := Button.new()
+    outfit_button.text = "CHANGE OUTFIT"
+    outfit_button.pressed.connect(_next_outfit)
+    layout.add_child(outfit_button)
+
+func _select_character(index: int) -> void:
+    if index < 0 or index >= characters.size():
+        return
+    selected_index = index
+    outfit_index = 0
+    _refresh_preview()
+
+func _next_outfit() -> void:
+    if characters.is_empty():
+        return
+    var outfits: Array = characters[selected_index].get("outfits", [])
+    if outfits.size() > 0:
+        outfit_index = (outfit_index + 1) % outfits.size()
+        _refresh_preview()
+
+func _refresh_preview() -> void:
+    for child in preview_root.get_children():
+        child.queue_free()
+
+    var character: Dictionary = characters[selected_index]
+    var outfit_list: Array = character.get("outfits", [])
+    var outfit_name := str(outfit_list[outfit_index]) if outfit_list.size() > 0 else "Default"
+    var char_id := str(character.get("id", "khan"))
+
+    info_label.text = "%s  |  HEALTH: %s%%" % [character.get("name", "Unknown"), character.get("health_percent", 100)]
+    unlock_label.text = "UNLOCK: %s" % character.get("unlock", "unknown").to_upper()
+    outfit_label.text = "OUTFIT: %s" % outfit_name.to_upper()
+
+    var clothes_color := DARK
+    var accent_color := RED
+    if char_id == "sara":
+        clothes_color = RED if outfit_name.to_lower().contains("red") else (Color(0.82, 0.12, 0.42) if outfit_name.to_lower().contains("pink") else DARK)
+        accent_color = GOLD
+    elif char_id == "pathan":
+        clothes_color = WHITE
+        accent_color = Color(0.20, 0.32, 0.22)
+    _build_humanoid(char_id, clothes_color, accent_color, str(character.get("hair", "dark")))
+
+func _build_humanoid(char_id: String, clothes: Color, accent: Color, hair_style: String) -> void:
+    _add_capsule("Body", Vector3(0, 1.15, 0), 0.34, 0.92, clothes)
+    _add_capsule("Neck", Vector3(0, 1.72, 0), 0.12, 0.22, SKIN)
+    _add_sphere("Head", Vector3(0, 1.98, 0), Vector3(0.25, 0.31, 0.23), SKIN)
+
+    var hair_color := Color(0.88, 0.88, 0.84) if hair_style.to_lower().contains("white") else Color(0.055, 0.045, 0.035)
+    _add_sphere("Hair", Vector3(0, 2.19, -0.015), Vector3(0.26, 0.15, 0.24), hair_color)
+
+    _add_capsule("LeftArm", Vector3(-0.43, 1.24, 0), 0.105, 0.72, clothes)
+    _add_capsule("RightArm", Vector3(0.43, 1.24, 0), 0.105, 0.72, clothes)
+    _add_capsule("LeftLeg", Vector3(-0.17, 0.48, 0), 0.13, 0.78, DARK if char_id != "pathan" else WHITE)
+    _add_capsule("RightLeg", Vector3(0.17, 0.48, 0), 0.13, 0.78, DARK if char_id != "pathan" else WHITE)
+    _add_box("ChestMark", Vector3(0, 1.36, 0.315), Vector3(0.22, 0.12, 0.025), accent)
+
+    if char_id == "pathan":
+        _add_box("WaistSash", Vector3(0, 0.93, 0.02), Vector3(0.62, 0.10, 0.38), accent)
+    elif char_id == "khan":
+        _add_box("DervishiBand", Vector3(0, 1.0, 0.02), Vector3(0.66, 0.08, 0.38), accent)
+
+func _material(color: Color) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.82
+    return material
+
+func _add_capsule(part_name: String, at: Vector3, radius: float, height: float, color: Color) -> void:
+    var node := MeshInstance3D.new()
+    node.name = part_name
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    node.mesh = mesh
+    node.position = at
+    node.material_override = _material(color)
+    preview_root.add_child(node)
+
+func _add_sphere(part_name: String, at: Vector3, dimensions: Vector3, color: Color) -> void:
+    var node := MeshInstance3D.new()
+    node.name = part_name
+    var mesh := SphereMesh.new()
+    mesh.radius = 1.0
+    mesh.height = 2.0
+    node.mesh = mesh
+    node.position = at
+    node.scale = dimensions
+    node.material_override = _material(color)
+    preview_root.add_child(node)
+
+func _add_box(part_name: String, at: Vector3, dimensions: Vector3, color: Color) -> void:
+    var node := MeshInstance3D.new()
+    node.name = part_name
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    node.mesh = mesh
+    node.position = at
+    node.material_override = _material(color)
+    preview_root.add_child(node)
