@@ -34,8 +34,14 @@
       "gender": "male",
       "hair": "dark",
       "outfits": [
-        "five Afghan-style outfits",
-        "three Dervishi outfits"
+        "Afghan outfit 1",
+        "Afghan outfit 2",
+        "Afghan outfit 3",
+        "Afghan outfit 4",
+        "Afghan outfit 5",
+        "Dervishi outfit 1",
+        "Dervishi outfit 2",
+        "Dervishi outfit 3"
       ],
       "initially_unlocked": false
     }
